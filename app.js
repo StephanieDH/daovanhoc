@@ -839,7 +839,7 @@ async function renderDash(h){
   if(!isStaff()){$app.innerHTML=`<div class="board"><p>Trang này dành cho thầy cô, phụ huynh và Admin. Hãy đăng nhập ở trang chủ.</p><div class="actions"><a class="primary" href="#">Về trang chủ</a></div></div>`;return}
   if(!DASH){$app.innerHTML='<p class="fine">Đang tải bảng theo dõi…</p>';try{DASH=await call('dash');renderTotal()}catch(e){$app.innerHTML=`<div class="board"><p>${esc(e.message)}</p></div>`;return}}
   const S=DASH.students;
-  if(h.startsWith('hs-')){const st=S.find(s=>s.code===h.slice(3));if(st)return renderKid(st,{back:me.role!=='parent'||S.length>1,canComment:me.role!=='parent',canGift:true});h='theo-doi'}
+  if(h.startsWith('hs-')){const st=S.find(s=>s.code===h.slice(3));if(st)return renderKid(st,{back:me.role!=='parent'||S.length>1,canComment:me.role!=='parent',canGift:true,admin:me.role==='admin'});h='theo-doi'}
   if(me.role==='parent'){if(S.length===1)return renderKid(S[0],{back:false,canComment:false,canGift:true});return listParent(S)}
   const wait=S.reduce((a,s)=>a+s.essays.filter(e=>!e.comment&&!e.arch).length,0);
   const pend=S.reduce((a,s)=>a+(s.xu.req||[]).filter(r=>r.status==='pending').length,0);
@@ -896,7 +896,7 @@ function renderKid(st,o){
       <div class="islands">${MIXED.map(g=>{const sv=((st.xu&&st.xu.stats)||{}).solved||{},nc=bank(g.id+'-nc').length,cnt=id=>g.id==='thi-thu'?'':`<span>${Math.min((sv[id]||[]).length,bank(id).length)}/${bank(id).length}</span>`,st3=starTxt;
         return nc?`<div class="island tinted c${g.is} mini"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><div class="lvrow"><span>Cơ bản ${st3(st.best[g.id])}</span>${cnt(g.id)}</div><div class="lvrow"><span>Nâng cao ${st3(st.best[g.id+'-nc'])}</span>${cnt(g.id+'-nc')}</div>${bank(g.id+'-tt').length?`<div class="lvrow"><span>Thử thách ${st3(st.best[g.id+'-tt'])}</span>${cnt(g.id+'-tt')}</div>`:''}</div>`
           :`<div class="island tinted c${g.is} mini"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3>${stars(st.best[g.id]||0)}</div>`}).join('')}</div></div>
-    <h2 class="sec">Xu và quà</h2><div class="board">${shelfHtml(st.xu,{code:st.code,canDecide:!!o.canGift})}${o.canGift?giftEditor(st):''}</div>
+    <h2 class="sec">Xu và quà</h2><div class="board">${shelfHtml(st.xu,{code:st.code,canDecide:!!o.canGift})}${o.canGift?giftEditor(st):''}${o.admin?adjEditor(st):''}</div>
     <h2 class="sec">Huy hiệu</h2><div class="board">${badgePanel(st.xu,st.essays)}</div>
     <h2 class="sec">Bài thi thử đã nộp (${st.essays.length})</h2>
     ${(V=>V.length?(st.essays.length>V.length?`<p class="fine">Hiện ${V.length} bài gần nhất; ${st.essays.length-V.length} bài cũ hơn đã được lưu trữ gọn.</p>`:'')+V.map(e=>essayCard(st,e,o.canComment)).join(''):'<p class="fine">Chưa có bài nào.</p>')(st.essays.filter(e=>!e.arch))}`;
@@ -907,7 +907,9 @@ const vn=n=>Number(n||0).toLocaleString('vi-VN');
 function shelfHtml(x,o){
   x=x||{};const gifts=x.gifts||[],tot=x.total||0,nextG=gifts.find(g=>tot<g.m),prevG=[...gifts].reverse().find(g=>tot>=g.m),base=prevG?prevG.m:0;
   const pct=nextG?Math.max(0,Math.min(100,Math.round((tot-base)/(nextG.m-base)*100))):100;
+  const adj=o.student?(x.adj||[]).filter(r=>Date.now()-Date.parse(r.at)<30*864e5).slice(-3).reverse():[];
   return `<div class="xu-head">${COIN}<b>${vn(tot)}</b> xu${x.streak?`<span class="fine">Chơi liên tục ${x.streak} ngày</span>`:''}</div>
+    ${adj.length?`<div class="msg info adjnote"><b>Người lớn đã chỉnh xu cho em</b>${adj.map(r=>`<span><b class="${r.n>0?'p':'m'}">${r.n>0?'+':'−'}${vn(Math.abs(r.n))} xu</b> · ${esc(r.why)} <span class="fine">(${fmtDay(r.at)})</span></span>`).join('')}</div>`:''}
     ${nextG?`<div class="meter-row"><span>Còn ${vn(nextG.m-tot)} xu nữa tới mốc ${vn(nextG.m)}</span><div class="meter"><div style="width:${pct}%"></div></div></div>`:gifts.length?'<p class="fine">Đã đủ xu cho mọi mốc quà!</p>':''}
     <div class="gifts">${gifts.map(g=>{const s=giftState(g,x),req=(x.req||[]).filter(q=>q.m===g.m&&q.status==='pending').slice(-1)[0],times=(x.req||[]).filter(q=>q.m===g.m&&q.status==='given').length;
       const act=o.student?(s==='open'?`<button class="primary sm" data-act="g-req" data-m="${g.m}">Đổi ngay</button>`:'')
@@ -943,6 +945,36 @@ async function giftAct(a,b){
     try{const d=await call('gift.request',{m:+b.dataset.m});xu=d.xu;renderShelf();const m2=document.getElementById('shelfmsg');if(m2)m2.innerHTML='<div class="msg ok"><b>Đã gửi!</b><span>Bố mẹ hoặc thầy cô sẽ duyệt yêu cầu đổi quà của em.</span></div>'}catch(e){if(msg)msg.innerHTML=`<div class="msg bad"><b>Chưa gửi được.</b><span>${esc(e.message)}</span></div>`}return}
   try{const d=await call('gift.decide',{code:b.dataset.code,id:b.dataset.id,ok:a==='g-ok'});const st=DASH&&DASH.students.find(s=>s.code===b.dataset.code);if(st)st.xu=d.xu;renderDash(location.hash.slice(1)||'theo-doi')}
   catch(e){b.textContent=e.message}
+}
+let ADJ_OPEN='';
+const fmtDay=s=>{const d=new Date(s);return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`};
+function adjEditor(st){
+  const x=st.xu||{},L=(x.adj||[]).slice().reverse();
+  return `<details class="gedit"${ADJ_OPEN===st.code?' open':''}><summary>Chỉnh xu của ${esc(st.name)} (chỉ admin)</summary>
+    <form data-form="adj" data-code="${esc(st.code)}" data-name="${esc(st.name)}" data-total="${x.total||0}" data-sign="1">
+    <div class="xadj"><label>Loại<span class="seg"><button type="button" class="plus on" data-act="a-sign" data-s="1">+ Cộng</button><button type="button" class="minus" data-act="a-sign" data-s="-1">− Trừ</button></span></label>
+    <label>Số xu<input type="number" name="n" min="1" max="100000" step="1" inputmode="numeric" required></label>
+    <label class="why">Lý do (bé sẽ thấy)<input name="why" maxlength="120" required placeholder="Ví dụ: Thưởng làm bài kiểm tra trên lớp tốt"></label></div>
+    <p class="xprev"></p>
+    <div class="actions"><button class="ghost sm" type="submit">Lưu</button><span class="fine saved" role="status"></span></div>
+    <p class="fine">Cộng/trừ thẳng vào tổng xu: không vào hũ, không nhân hệ số, không tính vào huy hiệu. Trừ quá số đang có thì tổng về 0.</p></form>
+    ${L.length?`<table class="adjlog"><thead><tr><th>Ngày</th><th class="n">Xu</th><th>Lý do</th><th class="by">Người chỉnh</th><th class="n">Tổng sau</th></tr></thead><tbody>${L.map(r=>`<tr><td>${fmtDay(r.at)}</td><td class="n ${r.n>0?'p':'m'}">${r.n>0?'+':'−'}${vn(Math.abs(r.n))}</td><td>${esc(r.why)}</td><td class="by">${esc(r.by||'')}</td><td class="n">${vn(r.total)}</td></tr>`).join('')}</tbody></table>`:''}</details>`;
+}
+function adjPrev(f){
+  const n=Math.abs(parseInt(f.elements.n.value,10)||0),s=+f.dataset.sign,t=+f.dataset.total,b=f.querySelector('button[type=submit]');
+  f.querySelector('.xprev').innerHTML=n?`Sau khi lưu: <b>${vn(t)}</b> → <b>${vn(Math.max(0,t+s*n))}</b> xu`:'';
+  b.dataset.sure='';b.textContent='Lưu';b.classList.remove('danger');f.querySelector('.saved').textContent='';
+}
+function adjSign(b){
+  const f=b.closest('form');f.dataset.sign=b.dataset.s;f.querySelectorAll('.seg button').forEach(z=>z.classList.toggle('on',z===b));adjPrev(f);
+}
+async function saveAdj(f){
+  const n=Math.abs(parseInt(f.elements.n.value,10)||0),why=f.elements.why.value.trim(),s=+f.dataset.sign,b=f.querySelector('button[type=submit]'),msg=f.querySelector('.saved');
+  if(!n){msg.textContent='Nhập số xu.';return}if(!why){msg.textContent='Ghi lý do để bé hiểu vì sao xu thay đổi.';return}
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=`Bấm lần nữa: ${s>0?'cộng':'trừ'} ${vn(n)} xu ${s>0?'cho':'của'} ${f.dataset.name}`;b.classList.add('danger');return}
+  b.disabled=true;
+  try{const d=await call('xu.adjust',{code:f.dataset.code,n:s*n,why});const st=DASH&&DASH.students.find(z=>z.code===f.dataset.code);if(st)st.xu=d.xu;ADJ_OPEN=f.dataset.code;renderDash(location.hash.slice(1)||'theo-doi')}
+  catch(e){b.disabled=false;msg.textContent=e.message}
 }
 async function saveGifts(f){
   const msg=f.querySelector('.saved'),gifts=[];
@@ -1102,6 +1134,7 @@ document.addEventListener('click',e=>{
   if(a==='logout'){logout();return}
   if(a.startsWith('d-')){dashAct(a,b);return}
   if(a.startsWith('g-')){giftAct(a,b);return}
+  if(a==='a-sign'){adjSign(b);return}
   if(!G)return;
   const prev=G.msg;
   if(a==='pick'){clickPick(+b.dataset.j);xuJudge(prev)}
@@ -1127,7 +1160,9 @@ document.addEventListener('submit',async e=>{
     try{await call('login.staff',{login,password});const m=await call('me');me=m.role?m:null;best={};DASH=null;renderTotal();if(location.hash==='#theo-doi')route();else location.hash='theo-doi'}catch(x){er.textContent=x.message}
   }else if(kind==='comment')saveComment(f);
   else if(kind==='gifts')saveGifts(f);
+  else if(kind==='adj')saveAdj(f);
 });
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('form[data-form="adj"]');if(f)adjPrev(f)});
 function route(){
   const p=new URLSearchParams(location.search).get('p');if(p)return renderPlink(p);
   const h=location.hash.slice(1);

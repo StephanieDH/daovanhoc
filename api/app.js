@@ -134,7 +134,7 @@ const essaySentences = t => String(t || '').split(/[.!?…]+/).filter(z => z.tri
 function addXu(x, n) { if (wroteToday(x)) { x.total = Math.max(0, (x.total || 0) + n); x.peak = Math.max(x.peak || 0, x.total); } else { const d = vnDay(); x.jar = { ...(x.jar || {}) }; x.jar[d] = Math.max(0, (x.jar[d] || 0) + n); } }
 const goalLeft = x => 3 - (x.gdone && x.gdone.day === vnDay() ? x.gdone.n : 0);
 const xuOut = x => { x = x || {}; return { total: x.total || 0, jar: jarValue(x), wrote: wroteToday(x), goal: x.goal || null, goalLeft: goalLeft(x), peak: x.peak || 0, gifts: giftsOf(x), req: (x.req || []).slice(-50), streak: dayStreak(x.days || [], vnDay()),
-  stats: { solved: x.solved || {}, tried: x.tried || {}, maxStreak: x.maxStreak || 0, perfect: pfCount(x), bestRound: x.bestRound || {}, starPaid: x.starPaid || {}, bestDays: bestRun(x.days) }, paid: x.paid || [] }; };
+  stats: { solved: x.solved || {}, tried: x.tried || {}, maxStreak: x.maxStreak || 0, perfect: pfCount(x), bestRound: x.bestRound || {}, starPaid: x.starPaid || {}, bestDays: bestRun(x.days) }, paid: x.paid || [], adj: (x.adj || []).slice(-50) }; };
 // Thưởng xu khi mở khóa huy hiệu (mỗi huy hiệu một lần). Danh sách huy hiệu do trình duyệt tính; máy chủ giữ mức thưởng.
 // số lượt hoàn hảo hợp lệ: dữ liệu cũ (chưa dọn) tính tối đa 5
 const pfCount = x => x.perfectV ? (x.perfect || 0) : Math.min(5, x.perfect || 0);
@@ -528,6 +528,19 @@ async function handle(req, res) {
     if (!r) bad("Không tìm thấy yêu cầu đổi quà.", 404); if (r.status !== "pending") bad("Yêu cầu này đã được xử lí.");
     r.status = body.ok ? "given" : "refused"; r.by = me.name; r.doneAt = new Date().toISOString();
     if (!body.ok) x.total = (x.total || 0) + r.m;   // hoàn lại xu
+    p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
+  }
+  // Admin cộng/trừ xu trực tiếp (bắt buộc ghi lý do; bé thấy lý do trên Kệ quà). Vào thẳng tổng: không vào hũ, không nhân hệ số, không tính huy hiệu.
+  if (a === "xu.adjust") {
+    const me = need(await who(req), ["admin"]);
+    const code = String(body.code || "").toUpperCase();
+    if (!(await kvList("students")).some(s => s && s.code === code)) bad("Không tìm thấy học sinh này.", 404);
+    const n = parseInt(body.n, 10), why = String(body.why || "").trim().slice(0, 120);
+    if (!n || Math.abs(n) > 100000) bad("Số xu phải khác 0 và không quá 100.000.");
+    if (!why) bad("Cần ghi lý do chỉnh xu.");
+    const p = await prog(code), x = { ...(p.xu || {}) };
+    x.total = Math.max(0, (x.total || 0) + n); if (n > 0) x.peak = Math.max(x.peak || 0, x.total);
+    x.adj = [...(Array.isArray(x.adj) ? x.adj : []), { at: new Date().toISOString(), n, why, by: me.name, total: x.total }].slice(-50);
     p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
   }
   if (a === "gift.set") {
