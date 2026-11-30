@@ -257,7 +257,14 @@ mark.m-tn{background:var(--time-bg);color:var(--time)} mark.m-gh{background:var(
 .aitwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
 .aiok,.aifix{border:1px solid var(--line);border-radius:12px;padding:8px 12px}.aiok{border-color:var(--ok)}.aifix{border-color:var(--warn)}
 .aiok b{color:var(--ok)}.aifix b{color:var(--warn)}.aiok ul,.aifix ul{margin:4px 0 0;padding-left:18px;font-size:.9rem;line-height:1.55}
-.ailoi{margin-top:8px;font-size:.9rem}
+.ailoi{margin-top:10px;font-size:.88rem}.loitab{width:100%;border-collapse:collapse;margin-top:6px}.loitab th{text-align:left;font-size:.75rem;color:var(--muted);font-weight:700;padding:4px 6px;border-bottom:1px solid var(--line)}
+.loitab td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}.loitab td:nth-child(2){text-align:center;color:var(--muted);width:36px}.loitab small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}.loitab s{color:var(--red)}
+.lotag{display:inline-block;white-space:nowrap;border-radius:999px;padding:1px 8px;font-size:.74rem;font-weight:800}
+.lo-chinh_ta{--lc:#e5484d}.lo-dung_tu{--lc:#f08c00}.lo-lap_tu{--lc:#14b8a6}.lo-dau_cau{--lc:#3b82f6}.lo-viet_hoa{--lc:#94a3b8}.lo-ngu_phap{--lc:#a855f7}.lo-logic{--lc:#ec4899}
+.lotag{background:color-mix(in srgb,var(--lc) 18%,transparent);color:var(--lc)}
+mark[class^="lo-"]{background:color-mix(in srgb,var(--lc) 22%,transparent);color:inherit;border-bottom:2px solid var(--lc);border-radius:3px;padding:0 1px}
+.aidet{margin-top:8px}.aidet summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--tim)}
+@media (max-width:560px){.loitab thead{display:none}.loitab tr{display:grid;grid-template-columns:auto 1fr;column-gap:8px}.loitab td{border:none;padding:3px 0}.loitab td:nth-child(2){display:none}.loitab td:nth-child(4){grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:6px}}
 .rai{margin:10px 0 0;font-size:.82rem;background:var(--tim-soft);border:1px dashed var(--tim);border-radius:10px;padding:6px 10px}
 .aip{font:inherit;font-size:.8rem;font-weight:800;border-radius:999px;padding:3px 10px;margin-left:8px;border:1px solid var(--ok);color:var(--ok);background:var(--ok-soft);cursor:pointer;white-space:nowrap}
 .aip.low{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}.aip.bad{border-color:var(--red);color:var(--red);background:var(--red-soft)}

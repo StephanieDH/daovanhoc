@@ -591,6 +591,16 @@ function hintHtml(D){
     <p class="fine">Gợi ý chỉ là câu hỏi dẫn ý, không có bài mẫu để chép. Em tự trả lời bằng câu văn của mình nhé.</p></div>`;
 }
 // Cô Chấm AI: chấm nội dung sau khi bài đã lưu
+// bảng lỗi của Cô Chấm AI: mỗi loại một màu; bài chấm trước đây (chưa có loại) coi là chính tả
+const LOI={chinh_ta:'Chính tả',dung_tu:'Dùng từ',lap_tu:'Lặp từ',dau_cau:'Dấu câu',viet_hoa:'Viết hoa',ngu_phap:'Ngữ pháp',logic:'Logic'};
+function loiHtml(L){if(!L||!L.length)return '';
+  return `<div class="ailoi"><b>🔍 Lỗi cô tìm thấy (${L.length})</b><table class="loitab"><thead><tr><th>Loại</th><th>Câu</th><th>Chỗ sai</th><th>Gợi ý sửa</th></tr></thead><tbody>${L.map(l=>{const k=LOI[l.loai]?l.loai:'chinh_ta';return `<tr><td><span class="lotag lo-${k}">${LOI[k]}</span></td><td>${l.cau||''}</td><td>${k==='logic'||k==='lap_tu'?`“${esc(l.sai)}”`:`<s>${esc(l.sai)}</s>`}</td><td>${esc(l.dung)}${l.ly_do?`<small>${esc(l.ly_do)}</small>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
+// tô màu chỗ sai trong bài (lặp từ thì tô mọi lần xuất hiện)
+function markLoi(text,L){
+  // tìm vị trí trên chữ gốc (chưa thoát HTML), bỏ các đoạn chồng nhau, rồi mới ghép
+  const PR=['chinh_ta','dung_tu','dau_cau','viet_hoa','ngu_phap','lap_tu','logic'],R=[];[...(L||[])].sort((x,y)=>PR.indexOf(x.loai)-PR.indexOf(y.loai)).forEach(l=>{const k=LOI[l.loai]?l.loai:'chinh_ta',w=String(l.sai||'');if(!w)return;let i=-1;
+    while((i=text.indexOf(w,i+1))>=0){if(!R.some(r=>i<r.e&&i+w.length>r.s))R.push({s:i,e:i+w.length,k,t:LOI[k]+': '+l.dung});if(k!=='lap_tu')break}});
+  R.sort((x,y)=>x.s-y.s);let o='',p=0;R.forEach(r=>{o+=esc(text.slice(p,r.s))+`<mark class="lo-${r.k}" title="${esc(r.t)}">${esc(text.slice(r.s,r.e))}</mark>`;p=r.e});return o+esc(text.slice(p))}
 function aiHtml(ai,gain,note){
   const v=n=>String(n).replace('.',','),row=(t,n,m)=>`<span>${t}<span class="aibar"><i style="width:${Math.round(n/m*100)}%"></i></span></span><b>${v(n)}/${v(m)}</b>`;
   const lv=ai.score>=9?'Giỏi':ai.score>=7?'Khá':ai.score>=5?'Đạt':'Cần cố gắng';
@@ -600,7 +610,7 @@ function aiHtml(ai,gain,note){
     ${ai.tong?`<p class="aitong">${esc(ai.tong)}</p>`:''}
     <div class="aitwo"><div class="aiok"><b>👍 Em làm tốt</b><ul>${ai.tot.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
     <div class="aifix"><b>✏️ Em sửa thêm</b><ul>${ai.sua.map(t=>`<li>${esc(t)}</li>`).join('')||'<li>Bài viết tốt rồi!</li>'}</ul></div></div>
-    ${ai.loi.length?`<div class="ailoi"><b>Chính tả:</b> ${ai.loi.map(l=>`<span><s>${esc(l.sai)}</s> → ${esc(l.dung)}</span>`).join(' · ')}</div>`:''}
+    ${loiHtml(ai.loi)}
     <p class="fine">${note?note+' ':''}Cô Chấm AI chỉ gợi ý chỗ sửa, không viết lại bài thay em. Điểm do AI chấm có thể chưa chính xác, bố mẹ hoặc thầy cô có thể xem lại.</p></div>`;
 }
 async function aiGradeThi(de,text){
@@ -859,7 +869,7 @@ function essayFeed(S){
 }
 function essayCard(s,e,canComment){
   return `<div class="board ecard"><div class="ehead"><b>${esc(s.name)}</b><span class="fine">${esc(s.code)} · ${fmtDate(e.at)}</span>${stars(e.stars||0)}${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.hint?'<span class="badge soft">có xem gợi ý</span>':''}${e.comment?'':'<span class="badge soft">chờ nhận xét</span>'}</div>
-    <p class="de-t">${esc(e.de)}</p><p class="etext">${esc(e.text)}</p>
+    <p class="de-t">${esc(e.de)}</p><p class="etext">${e.ai?markLoi(e.text,e.ai.loi):esc(e.text)}</p>${e.ai?`<details class="aidet"><summary>🤖 Xem nhận xét của Cô Chấm AI (${String(e.ai.score).replace('.',',')}/10${e.ai.loi&&e.ai.loi.length?' · '+e.ai.loi.length+' lỗi':''})</summary>${aiHtml(e.ai,0)}</details>`:''}
     ${canComment?`<form class="cform" data-form="comment" data-code="${esc(s.code)}" data-at="${esc(e.at)}"><textarea rows="2" aria-label="Nhận xét" placeholder="Nhận xét cho bài viết, ví dụ: Bài có hình ảnh so sánh đẹp, cần thêm câu kết nêu cảm xúc.">${esc(e.comment)}</textarea>
       <div class="actions"><button class="primary sm" type="submit">${e.comment?'Sửa nhận xét':'Gửi nhận xét'}</button>${me&&me.role==='admin'?`<button class="ghost sm" type="button" data-act="d-delessay" data-code="${esc(s.code)}" data-at="${esc(e.at)}">Xóa bài</button>`:''}<span class="fine saved" role="status"></span></div></form>`
     :(e.comment?`<div class="msg info"><b>${esc(e.commentBy||'Thầy cô')}:</b><span>${esc(e.comment)}</span></div>`:'<p class="fine">Thầy cô chưa nhận xét bài này.</p>')}</div>`;
