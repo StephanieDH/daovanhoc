@@ -101,10 +101,18 @@ function bestRun(days) { const s = [...new Set(days || [])].sort(); let best = 0
 // Gợi ý kiếm thêm xu: máy gợi ý 1 trò/mức bé làm được ít nhất, ưu tiên Viết đoạn và Kính lúp cảm thụ.
 // Xong một lượt có câu mới (hoặc bài viết được xu) thì +50 xu, tối đa 3 lần/ngày, rồi gợi ý trò khác.
 const GOAL_FAV = ['xep-doan', 'doc-hieu', 'thi-thu', 'cam-thu'];
+// Thử thách của mỗi trò chỉ mở khi Nâng cao của trò đó làm đúng trên 85% câu (Phòng thi thử: đã viết trên 85% đề Nâng cao)
+const TT_OPEN = 0.85;
+function ttOpen(p, game) {
+  if (!String(game).endsWith('-tt')) return true;
+  const nc = String(game).replace(/-tt$/, '-nc');
+  if (isThi(nc)) { const E = Array.isArray(p.essays) ? p.essays : []; return new Set(E.filter(e => !e.tt && e.nc).map(e => e.de)).size / 50 > TT_OPEN; }
+  return ((((p.xu || {}).solved || {})[nc]) || []).length / (BANK_ROWS[nc] || 1) > TT_OPEN;
+}
 function goalPick(p, exclude) {
   const x = p.xu || {}, sv = x.solved || {}, E = Array.isArray(p.essays) ? p.essays : [];
   const thi = lv => new Set(E.filter(e => (e.tt ? 'tt' : e.nc ? 'nc' : '') === lv).map(e => e.de)).size / (lv === 'tt' ? 40 : 50);
-  const ids = GAME_IDS.filter(g => (isThi(g) || BANK_ROWS[g] > 0) && g !== exclude);
+  const ids = GAME_IDS.filter(g => (isThi(g) || BANK_ROWS[g] > 0) && g !== exclude && ttOpen(p, g));
   const r = ids.map(g => [g, isThi(g) ? thi(g.endsWith('-nc') ? 'nc' : g.endsWith('-tt') ? 'tt' : '') : (sv[g] || []).length / BANK_ROWS[g]]).filter(a => a[1] < 1)
     .map(([g, v]) => [g, v - (GOAL_FAV.includes(g.replace(/-(nc|tt)$/, '')) ? 0.3 : 0)]);
   const pool = (r.length ? r : ids.map(g => [g, 0])).sort((a, b) => a[1] - b[1]).slice(0, 5);
@@ -112,7 +120,7 @@ function goalPick(p, exclude) {
 }
 function ensureGoal(p) {   // trả về true nếu vừa đặt gợi ý mới
   const x = p.xu || {};
-  if (x.goal && x.goal.game && GAME_IDS.includes(x.goal.game)) return false;
+  if (x.goal && x.goal.game && GAME_IDS.includes(x.goal.game) && ttOpen(p, x.goal.game)) return false;
   p.xu = { ...x, goal: { game: goalPick(p) } }; return true;
 }
 // Hũ xu mỗi ngày: xu kiếm trong ngày vào hũ; nộp 1 đoạn văn ở Phòng thi thử (đủ 5 câu trở lên) để mở hũ (+50 xu).
@@ -360,6 +368,7 @@ async function handle(req, res) {
     const game = String(body.game || ''), roundStars = Math.max(0, Math.min(3, parseInt(body.round ?? body.stars, 10) || 0));
     if (!GAME_IDS.includes(game)) bad('Trò chơi không đúng.');
     const p = await prog(me.code);
+    if (!ttOpen(p, game)) bad('Mức Thử thách của trò này chưa mở (cần làm đúng trên 85% câu Nâng cao).', 403);
     const prevStars = (p.best || {})[game] || 0;
     let stars = roundStars;
     if (!isThi(game)) {
@@ -435,6 +444,7 @@ async function handle(req, res) {
     if (rub.split('~').length < 3) bad('Câu hỏi chưa có thang chấm.');
     if (me.role === 'student') {
       const pr = await prog(me.code), x = { ...(pr.xu || {}) }, today = vnDay();
+      if (!ttOpen(pr, game)) bad('Mức Thử thách của trò này chưa mở.', 403);
       const day = x.tlDay && x.tlDay.day === today ? x.tlDay : { day: today, n: 0 };
       if (day.n >= 30) bad('Hôm nay em đã làm 30 câu tự luận rồi. Mai làm tiếp nhé.', 429);
       const res = await tlGrade(p, q, rub, text);

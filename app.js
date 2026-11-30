@@ -173,7 +173,7 @@ function renderMap(){
   const lvBtn=(id,cls,name,u)=>{const n=bank(id).length,sz=size(id),tr=n&&isStudent()&&baseId(id)!=='thi-thu',f=tr?Math.min(1,(sv[id]||[]).length/n):0,p=Math.round(f*100),done=tr&&f>=1;
     return `<a class="lv ${cls}${done?' done':''}" href="#${id}" title="${name}${tr?': '+p+'%':''}"><b>${name}</b><span class="lvn">${done?'✓ ':''}${tr?Math.min(sz,Math.round(f*sz))+'/':''}${sz}${tr?'':' '+u}</span><span class="lvst">${st3(best[id])}</span>${tr?`<span class="lvtrack"><i class="${done?'g':''}" style="width:${p}%"></i></span>`:''}</a>`};
   const card=g=>{const nc=NC.find(x=>x.base===g.id);if(!nc)return `<a class="island tinted c${g.is}" href="#${g.id}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><p>${g.skill}</p><span class="count">${size(g.id)} ${unit(g.id)}</span>${stars(best[g.id]||0)}</a>`;
-    return `<div class="island tinted c${g.is}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><p>${g.skill}</p><div class="lvs">${lvBtn(g.id,'b','Cơ bản',unit(g.id))}${lvBtn(nc.id,'n','Nâng cao',unit(g.id))}${(l3=>l3?lvBtn(l3.id,'l','Thử thách',unit(g.id)):'')(L3.find(x=>x.base===g.id))}</div></div>`};
+    return `<div class="island tinted c${g.is}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><p>${g.skill}</p><div class="lvs">${lvBtn(g.id,'b','Cơ bản',unit(g.id))}${lvBtn(nc.id,'n','Nâng cao',unit(g.id))}${(l3=>!l3?'':ttOpen(g.id)?lvBtn(l3.id,'l','Thử thách',unit(g.id)):`<a class="lv l lock" href="#${l3.id}" title="Làm đúng trên 85% câu Nâng cao để mở"><b>🔒 Thử thách</b><span class="lvn">${Math.round(ncPct(g.id)*100)}%/85%</span><span class="lvst"></span><span class="lvk">Mở khi Nâng cao đạt trên 85%</span></a>`)(L3.find(x=>x.base===g.id))}</div></div>`};
   $app.innerHTML=`<section class="hero"><h1>Chọn một trò chơi để luyện câu văn</h1>
   <p>Mỗi màu là một hòn đảo kỹ năng. Bé chơi trò nào trước cũng được: làm câu dài hơn, hay hơn, rồi viết thành đoạn văn hoàn chỉnh.</p></section>
   ${acct()}
@@ -187,7 +187,12 @@ function msgHtml(m){if(!m)return '';const t={ok:'Đúng rồi!',bad:'Chưa đún
 const nextBtn=(last,a,b)=>`<div class="actions"><button class="primary" data-act="next">${last?'Xem kết quả':a}</button></div>`;
 
 /* ---------- Khung chung ---------- */
+// khóa Thử thách: học sinh mở Thử thách của một trò khi Nâng cao của trò đó làm đúng trên 85% câu (Phòng thi thử: đã viết trên 85% đề Nâng cao); người lớn luôn xem được
+const TT_OPEN=.85;
+function ncPct(base){if(base==='thi-thu')return new Set((essays||[]).filter(e=>!e.tt&&e.nc).map(e=>e.de)).size/Math.max(1,bank('thi-thu-nc').length);const n=bank(base+'-nc').length;return n?Math.min(1,((((xu&&xu.stats)||{}).solved||{})[base+'-nc']||[]).length/n):0}
+const ttOpen=base=>isStaff()||ncPct(base)>TT_OPEN;
 function startGame(g){
+  if(g.l3&&!ttOpen(g.base)){G=null;const pc=Math.round(ncPct(g.base)*100);$app.innerHTML=`<div class="board lockbox"><div class="lk">🔒</div><h2>Thử thách · ${esc(g.name)} chưa mở</h2><p>${g.base==='thi-thu'?'Viết trên 85% số đề <b>Nâng cao</b> để mở.':'Làm đúng trên 85% câu <b>Nâng cao</b> của trò này để mở.'}</p><div class="lkbar"><div class="meter"><div style="width:${pc}%"></div></div><i style="left:85%"></i></div><p class="fine">Hiện em đạt <b>${pc}%</b> · cần trên 85%</p><div class="lkbtn"><a class="primary sm" href="#${g.base}-nc">Luyện Nâng cao</a><a class="ghost sm" href="#">Về bản đồ</a></div></div>`;return}
   G={g,i:0,correct:0,total:0,msg:null,shake:null,xu:0,xuLines:[],streak:0,since:0};
   LV=g.l3?'-tt':g.nc?'-nc':'';
   if(!qbank(g.base||g.id).length){$app.innerHTML=bar(g)+'<div class="board"><p>Chưa tải được câu hỏi. Hãy tải lại trang.</p></div>';return}
