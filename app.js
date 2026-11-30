@@ -144,10 +144,10 @@ function goalsHtml(L){
 }
 function rulesHtml(cls){
   const R=[['up','+10','Đúng ngay lần đầu'],['dn','−2','Mỗi lần sai'],['gr','0','Câu đã làm đúng rồi'],['fl','+50','Đúng liền 5 câu'],['fl','+100','Đúng liền 10 câu'],['up','+10','Mỗi sao mới của trò'],['up','+50','Lần đầu đạt 3 sao ở trò'],['up','+10','Mỗi điểm tự luận ngắn (Thử thách)']];
-  const T=[['up','+20','Nộp bài lần đầu (mỗi đề)'],['up','+10','Mỗi sao mới của bài'],['up','+30','Bài đạt đủ yêu cầu của đề'],['fl','+30','Cô Chấm AI chấm 9–10 điểm'],['fl','+15','Cô Chấm AI chấm 7–8,9 điểm'],['fl','+5','Cô Chấm AI chấm 5–6,9 điểm']];
+  const T=[['up','+20','Nộp bài lần đầu (mỗi đề)'],['up','+15','Mỗi sao mới của bài'],['up','+45','Bài đạt đủ 3 sao'],['fl','3 sao','Đủ hình thức và Cô Chấm AI 8–10 điểm'],['fl','2 sao','Cô Chấm AI 6–7,9 điểm (hoặc thiếu 1 yêu cầu)'],['fl','1 sao','Cô Chấm AI 5–5,9 điểm']];
   const F=[['gr','+15','Chơi mỗi ngày'],['gr','+100','Chơi đều 7 ngày liền'],['gr','+50','Làm gợi ý kiếm thêm xu (3 lần/ngày)'],['gr','+50','Mở hũ xu']];
   const g=(t,L)=>`<p class="rs">${t}</p><div class="rg">${L.map(([c,n,l])=>`<div class="rr ${c}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
-  return `<div class="rules${cls?' '+cls:''}"><p class="rt">${COIN}Cách kiếm xu đổi quà</p>${g('Mỗi câu, mỗi trò',R)}${g('Phòng thi thử (viết đoạn) · mỗi đề chỉ tính phần tăng so với lần trước',T)}<div class="rmul"><p>Nhân theo mức và theo đảo (cho các số ở hai phần trên)</p><span class="isl-tag lvt">Cơ bản ×1</span><span class="isl-tag lvt">Nâng cao ×2 · sai −4</span><span class="isl-tag lvt">Thử thách ×3 · sai −6</span></div><div class="rmul"><span class="isl-tag c4">Viết đoạn ×2</span><span class="isl-tag c0">Mở rộng câu ×1</span><span class="isl-tag c1">Câu ghép, Tu từ, Từ ngữ ×½</span><p class="fine" style="font-weight:600">Hệ số đảo chỉ nhân xu cộng, không nhân xu bị trừ.</p></div>${g('Thưởng cố định (không nhân hệ số)',F)}<p class="rjar">🔒 <b>Hũ xu mỗi ngày:</b> ngày nào chưa viết đoạn văn thì xu kiếm được vào hũ. Viết 1 đoạn ở Phòng thi thử để mở hũ và được thêm 50 xu. Hũ hôm nay và hôm qua giữ đủ; hũ cũ hơn còn 50%; quá 7 ngày thì mất.</p><p class="rgi">🏅 Mỗi huy hiệu có thưởng xu riêng (xem trang Huy hiệu). Đủ xu thì đổi quà ngay hoặc để dành; đổi quà sẽ trừ xu.</p></div>`;
+  return `<div class="rules${cls?' '+cls:''}"><p class="rt">${COIN}Cách kiếm xu đổi quà</p>${g('Mỗi câu, mỗi trò',R)}${g('Phòng thi thử (viết đoạn) · sao = mức thấp hơn giữa hình thức và điểm Cô Chấm AI; mỗi đề chỉ tính phần tăng so với lần trước',T)}<div class="rmul"><p>Nhân theo mức và theo đảo (cho các số ở hai phần trên)</p><span class="isl-tag lvt">Cơ bản ×1</span><span class="isl-tag lvt">Nâng cao ×2 · sai −4</span><span class="isl-tag lvt">Thử thách ×3 · sai −6</span></div><div class="rmul"><span class="isl-tag c4">Viết đoạn ×2</span><span class="isl-tag c0">Mở rộng câu ×1</span><span class="isl-tag c1">Câu ghép, Tu từ, Từ ngữ ×½</span><p class="fine" style="font-weight:600">Hệ số đảo chỉ nhân xu cộng, không nhân xu bị trừ.</p></div>${g('Thưởng cố định (không nhân hệ số)',F)}<p class="rjar">🔒 <b>Hũ xu mỗi ngày:</b> ngày nào chưa viết đoạn văn thì xu kiếm được vào hũ. Viết 1 đoạn ở Phòng thi thử để mở hũ và được thêm 50 xu. Hũ hôm nay và hôm qua giữ đủ; hũ cũ hơn còn 50%; quá 7 ngày thì mất.</p><p class="rgi">🏅 Mỗi huy hiệu có thưởng xu riêng (xem trang Huy hiệu). Đủ xu thì đổi quà ngay hoặc để dành; đổi quà sẽ trừ xu.</p></div>`;
 }
 function acct(){
   if(isStudent()){const L=badgeList(xu,essays);
@@ -618,9 +618,12 @@ async function aiGradeThi(de,text){
   el().innerHTML='<div class="aibox aiwait">🤖 Cô Chấm AI đang đọc bài của em…</div>';
   const D=G.de,yc=`Ít nhất ${D.min} câu (gợi ý ${D.min}–${D.max} câu; viết dài hơn KHÔNG bị trừ điểm); dùng: ${D.needs.map(k=>NEED[k].n.toLowerCase()).join(', ')}`;
   try{const d=await call('grade',{game:G.g.id,de,text,yc});if(d.xu){xu=d.xu;renderTotal()}
-    if(d.gain)toast(d.gain,'Cô Chấm AI: '+String(d.ai.score).replace('.',',')+' điểm');
+    if(d.best)best=d.best;
+    if(d.stars!=null){const m=document.getElementById('thistar');const sc=String(d.ai.score).replace('.',',');
+      if(m){m.className='msg '+(d.stars===3?'ok':'weak');m.innerHTML=`<b>${stars(d.stars)}</b><span>Hình thức ${d.form} sao · Nội dung ${sc}/10 → ${d.aiStars} sao. Bài được <b>${d.stars} sao</b>${d.stars<3?'. Sửa theo góp ý của cô rồi nộp lại để tăng sao nhé.':'. Giỏi lắm!'}${d.gain?` · +${vn(d.gain)} xu`:''}</span>`}
+      (d.lines||[]).forEach(([l,n])=>toast(n,l))}
     if(el())el().innerHTML=aiHtml(d.ai,d.gain,d.again?'Bài này cô đã chấm rồi, đây là kết quả lần trước.':d.left!=null?`Đề này em còn ${d.left} lần nhờ cô chấm.`:'');
-    const i=(essays||[]).findIndex(e=>e.de===de&&e.text===text);if(i>=0){essays[i]={...essays[i],ai:d.ai};renderEssays()}
+    const i=(essays||[]).findIndex(e=>e.de===de&&e.text===text);if(i>=0){essays[i]={...essays[i],ai:d.ai,stars:d.stars!=null?d.stars:essays[i].stars,pending:false};renderEssays()}
   }catch(e){if(el())el().innerHTML=`<div class="aibox aiwait">🤖 ${esc(e.message)}</div>`}
 }
 function updateThi(){
@@ -633,22 +636,18 @@ function submitThi(){
   if(G.text.trim().length<20){document.getElementById('result').innerHTML='<div class="msg weak"><b>Khoan đã.</b><span>Bé viết thêm rồi hãy nộp bài nhé.</span></div>';return}
   const a=updateThi(),cs=checks(a),met=cs.filter(c=>c.ok).length,n=cs.length,st=met===n?3:met===n-1?2:met>=1?1:0;
   if(!isStaff()){
-    // mỗi đề: +20 ở lần nộp đầu; +10 cho mỗi sao vượt kỷ lục cũ của đề; +30 lần đầu bài đạt đủ yêu cầu (3 sao)
-    G.subs=G.subs||{};const k=G.de.de,old=(essays||[]).filter(e=>e.de===k),first=!old.length&&!(k in G.subs);
-    const prev=Math.max(0,G.subs[k]||0,...old.map(e=>e.stars||0)),gain=Math.max(0,st-prev);G.subs[k]=Math.max(prev,st);
-    if(first)xuAdd(XU.thiSubmit,'Nộp bài thi thử',true);
-    if(gain)xuAdd(gain*XU.star,first?`Đạt ${st} sao`:`Bài tăng thêm ${gain} sao so với lần trước`,true);
-    if(st===3&&prev<3)xuAdd(XU.thiFull,'Bài đạt đủ yêu cầu của đề',true);
-    if(!first&&!gain)toast(0,'Bài chưa tăng sao so với lần trước · không cộng xu')}
+    // mỗi đề: +20 ở lần nộp đầu; xu theo sao do máy chủ trả sau khi Cô Chấm AI chốt sao
+    G.subs=G.subs||{};const k=G.de.de,old=(essays||[]).filter(e=>e.de===k),first=!old.length&&!(k in G.subs);G.subs[k]=1;
+    if(first)xuAdd(XU.thiSubmit,'Nộp bài thi thử',true)}
   const lines=groupLines(G.xuLines),delta=G.xu;G.xuLines=[];
-  document.getElementById('result').innerHTML=`<div class="msg ${st===3?'ok':'weak'}"><b>${stars(st)}</b><span>${st===3?'Bài làm đạt đủ yêu cầu của đề. Giỏi lắm!':`Bài làm đạt ${met}/${n} yêu cầu. Xem bảng kiểm tra để sửa và nộp lại nhé.`}${isStudent()?' Bài đã được lưu, thầy cô sẽ đọc và nhận xét.':isStaff()?' (Chơi thử: bài không được lưu.)':''}</span></div>${isStaff()?'':`<div class="xu-sum" id="xusum">${xuSumHtml(lines,delta,null)}</div>`}`;
+  document.getElementById('result').innerHTML=`<div class="msg ${isStudent()?'info':st===3?'ok':'weak'}" id="thistar"><b>${stars(st)}<small class="tamtinh">tạm tính</small></b><span>Hình thức: đạt ${met}/${n} yêu cầu${st<3?' (xem bảng kiểm tra để sửa)':''}.${isStudent()?' Cô Chấm AI đang đọc nội dung để chốt số sao. Số sao là mức thấp hơn giữa hình thức và nội dung.':isStaff()?' (Chơi thử: bài không được lưu, không chấm AI.)':''}</span></div>${isStaff()?'':`<div class="xu-sum" id="xusum">${xuSumHtml(lines,delta,null)}</div>`}`;
   const sDe=G.de.de,sText=G.text;if(document.getElementById('aibox'))document.getElementById('aibox').innerHTML='';
   saveRound(G.g.id,st,isStudent()?{de:sDe,text:sText,hint:!!G.usedHint}:undefined).then(r=>{if(isStudent()&&r)aiGradeThi(sDe,sText);const el=document.getElementById('xusum');if(el)el.innerHTML=(r&&r.jarOpened!=null&&(r.bonus||[]).some(b=>b[0]==='Thưởng mở hũ')?`<div class="jar-open"><b>🎉 Hũ đã mở!</b><span>+${vn(r.jarOpened)} xu từ hũ · +50 xu thưởng mở hũ. Từ giờ đến hết ngày, xu cộng thẳng vào tài khoản.</span></div>`:'')+xuSumHtml(lines,delta,r);if(r&&(r.bonus||[]).some(b=>b[0]==='Thưởng mở hũ'))toast(r.jarOpened+50,'🎉 Hũ đã mở','badge')});
 }
 function renderEssays(){
   const el=document.getElementById('essays');if(!el)return;
   if(!isStudent()){el.innerHTML='';return}
-  el.innerHTML=essays.length?`<div class="panel"><h3>Bài đã nộp (${essays.length})</h3>${essays.map(e=>`<details class="essay"${e.comment?' open':''}><summary>${stars(e.stars||0)} <span>${esc(new Date(e.at).toLocaleDateString('vi-VN'))} · ${esc(e.de)}</span>${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.comment?'<span class="badge soft">có nhận xét</span>':''}</summary><p>${esc(e.text)}</p>${e.ai?aiHtml(e.ai,0,''):''}${e.comment?`<div class="msg info"><b>${esc(e.commentBy||'Thầy cô')}:</b><span>${esc(e.comment)}</span></div>`:''}</details>`).join('')}</div>`:'';
+  el.innerHTML=essays.length?`<div class="panel"><h3>Bài đã nộp (${essays.length})</h3>${essays.map(e=>`<details class="essay"${e.comment?' open':''}><summary>${stars(e.stars||0)}${e.pending?'<small class="tamtinh">tạm tính</small>':''} <span>${esc(new Date(e.at).toLocaleDateString('vi-VN'))} · ${esc(e.de)}</span>${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.comment?'<span class="badge soft">có nhận xét</span>':''}</summary><p>${esc(e.text)}</p>${e.ai?aiHtml(e.ai,0,''):''}${e.comment?`<div class="msg info"><b>${esc(e.commentBy||'Thầy cô')}:</b><span>${esc(e.comment)}</span></div>`:''}</details>`).join('')}</div>`:'';
 }
 
 /* ---------- Phân loại từ ---------- */
@@ -868,7 +867,7 @@ function essayFeed(S){
   return all.map(({s,e})=>essayCard(s,e,true)).join('');
 }
 function essayCard(s,e,canComment){
-  return `<div class="board ecard"><div class="ehead"><b>${esc(s.name)}</b><span class="fine">${esc(s.code)} · ${fmtDate(e.at)}</span>${stars(e.stars||0)}${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.hint?'<span class="badge soft">có xem gợi ý</span>':''}${e.comment?'':'<span class="badge soft">chờ nhận xét</span>'}</div>
+  return `<div class="board ecard"><div class="ehead"><b>${esc(s.name)}</b><span class="fine">${esc(s.code)} · ${fmtDate(e.at)}</span>${stars(e.stars||0)}${e.pending?'<span class="badge soft">sao tạm tính · chờ AI</span>':''}${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.hint?'<span class="badge soft">có xem gợi ý</span>':''}${e.comment?'':'<span class="badge soft">chờ nhận xét</span>'}</div>
     <p class="de-t">${esc(e.de)}</p><p class="etext">${e.ai?markLoi(e.text,e.ai.loi):esc(e.text)}</p>${e.ai?`<details class="aidet"><summary>🤖 Xem nhận xét của Cô Chấm AI (${String(e.ai.score).replace('.',',')}/10${e.ai.loi&&e.ai.loi.length?' · '+e.ai.loi.length+' lỗi':''})</summary>${aiHtml(e.ai,0)}</details>`:''}
     ${canComment?`<form class="cform" data-form="comment" data-code="${esc(s.code)}" data-at="${esc(e.at)}"><textarea rows="2" aria-label="Nhận xét" placeholder="Nhận xét cho bài viết, ví dụ: Bài có hình ảnh so sánh đẹp, cần thêm câu kết nêu cảm xúc.">${esc(e.comment)}</textarea>
       <div class="actions"><button class="primary sm" type="submit">${e.comment?'Sửa nhận xét':'Gửi nhận xét'}</button>${me&&me.role==='admin'?`<button class="ghost sm" type="button" data-act="d-delessay" data-code="${esc(s.code)}" data-at="${esc(e.at)}">Xóa bài</button>`:''}<span class="fine saved" role="status"></span></div></form>`
@@ -1034,7 +1033,7 @@ function badgeList(x,ess){
   .forEach(([n,name,tier])=>out.push({id:'perfect'+n,grp:'Hoàn hảo',tier,name,hs:`${n} lượt không sai câu nào`,how:`Có ${n} lượt chơi đúng hết, không sai câu nào.`,have:Math.min(pf,n),need:n,ok:pf>=n}));
   const bd=st.bestDays||0;[[7,'Chăm học 7 ngày','bac'],[30,'Chăm học 30 ngày','vang']].forEach(([n,name,tier])=>out.push({id:'days'+n,grp:'Chăm chỉ',tier,name,hs:`Chơi liên tục ${n} ngày`,how:`Chơi liên tục ${n} ngày.`,have:Math.min(bd,n),need:n,ok:bd>=n}));
   // chuỗi Viết văn: đếm số đề khác nhau (nộp lại cùng một đề chỉ tính một lần)
-  const de=f=>new Set(E.filter(f).map(e=>e.de)).size,sub=de(()=>true),s2=de(e=>(e.stars||0)>=2),full=de(e=>e.stars===3),nc3=de(e=>e.nc&&e.stars===3),l33=de(e=>e.tt&&e.stars===3),hasL3=bank('thi-thu-tt').length>0;
+  const de=f=>new Set(E.filter(f).map(e=>e.de)).size,sub=de(()=>true),fs=e=>e.pending?0:(e.stars||0),s2=de(e=>fs(e)>=2),full=de(e=>fs(e)===3),nc3=de(e=>e.nc&&fs(e)===3),l33=de(e=>e.tt&&fs(e)===3),hasL3=bank('thi-thu-tt').length>0;
   [['write5','dong','Cây bút tập sự','Nộp bài cho 5 đề thi thử khác nhau.',sub,5,'Nộp 5 đề khác nhau'],
    ['write2s','bac','Cây bút nhí','Có 10 đề thi thử đạt từ 2 sao trở lên.',s2,10,'10 đề từ 2 sao'],
    ['write3s','vang','Cây bút triển vọng','Có 10 đề thi thử đạt đủ yêu cầu (3 sao).',full,10,'10 đề đạt 3 sao'],

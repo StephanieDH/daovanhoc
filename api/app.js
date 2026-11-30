@@ -89,7 +89,7 @@ async function who(req) {
 const need = (me, roles) => { if (!me) bad('Hãy đăng nhập lại.', 401); if (!roles.includes(me.role)) bad('Tài khoản này không có quyền làm việc đó.', 403); return me; };
 
 // ---------- dữ liệu gửi về trình duyệt
-const essaysOut = es => (Array.isArray(es) ? es : []).map(e => ({ at: e.at, de: e.de, text: e.text, stars: e.stars, nc: !!e.nc, tt: !!e.tt, comment: e.comment || '', commentBy: e.commentBy || '', commentAt: e.commentAt || null, hint: !!e.hint, ai: e.ai || null }));
+const essaysOut = es => (Array.isArray(es) ? es : []).map(e => ({ at: e.at, de: e.de, text: e.text, stars: e.stars, form: e.form, pending: !!e.pending, nc: !!e.nc, tt: !!e.tt, comment: e.comment || '', commentBy: e.commentBy || '', commentAt: e.commentAt || null, hint: !!e.hint, ai: e.ai || null }));
 // ---------- xu và quà
 const DEFAULT_GIFTS = [
   { m: 1000, name: "1 bộ sticker" }, { m: 2000, name: "30 phút chơi game" },
@@ -175,12 +175,12 @@ function earned(id, p) {
     case "streak10": return (x.maxStreak || 0) >= 10; case "streak20": return (x.maxStreak || 0) >= 20; case "streak30": return (x.maxStreak || 0) >= 30;
     case "perfect5": return pfCount(x) >= 5; case "perfect10": return pfCount(x) >= 10; case "perfect20": return pfCount(x) >= 20;
     case "perfect35": return pfCount(x) >= 35; case "perfect50": return pfCount(x) >= 50; case "perfect100": return pfCount(x) >= 100; case "days7": return bestRun(x.days) >= 7; case "days30": return bestRun(x.days) >= 30;
-    case "write5": return deN(() => true) >= 5; case "write2s": return deN(e => (e.stars || 0) >= 2) >= 10; case "write3s": return deN(e => e.stars === 3) >= 10;
-    case "writeN5": return deN(e => e.nc && e.stars === 3) >= 10; case "writeN10": return deN(e => e.nc && e.stars === 3) >= 20; case "writeN20": return deN(e => e.nc && e.stars === 3) >= 35;
+    case "write5": return deN(() => true) >= 5; case "write2s": return deN(e => finalStars(e) >= 2) >= 10; case "write3s": return deN(e => finalStars(e) === 3) >= 10;
+    case "writeN5": return deN(e => e.nc && finalStars(e) === 3) >= 10; case "writeN10": return deN(e => e.nc && finalStars(e) === 3) >= 20; case "writeN20": return deN(e => e.nc && finalStars(e) === 3) >= 35;
     case "king": return [0, 1, 2, 3, 4].every(k => earned("isl" + k + "-2", p));
     case "legend": return [0, 1, 2, 3, 4].every(k => earned("nisl" + k + "-2", p));
     case "god": return [0, 1, 2, 3, 4].every(k => earned("lisl" + k + "-2", p));
-    case "writeL10": return deN(e => e.tt && e.stars === 3) >= 10; case "writeL20": return deN(e => e.tt && e.stars === 3) >= 20; case "writeL35": return deN(e => e.tt && e.stars === 3) >= 35;
+    case "writeL10": return deN(e => e.tt && finalStars(e) === 3) >= 10; case "writeL20": return deN(e => e.tt && finalStars(e) === 3) >= 20; case "writeL35": return deN(e => e.tt && finalStars(e) === 3) >= 35;
   }
   return false;
 }
@@ -263,7 +263,11 @@ async function tlGrade(p, q, rub, text) {
   let j; try { j = JSON.parse(t ? t.text : ''); } catch (e) { bad('Cô Chấm AI trả lời chưa đúng mẫu. Em thử lại nhé.', 502); }
   return clean(j);
 }
-const AI_TIER = s => s >= 9 ? 30 : s >= 7 ? 15 : s >= 5 ? 5 : 0;
+const AI_TIER = s => s >= 9 ? 30 : s >= 7 ? 15 : s >= 5 ? 5 : 0;   // luật cũ (trước 30/11/2026), chỉ còn để tham khảo
+// sao bài viết (từ 30/11/2026) = mức thấp hơn giữa sao hình thức (máy kiểm tra) và sao nội dung (Cô Chấm AI)
+const AI_STARS = s => s >= 8 ? 3 : s >= 6 ? 2 : s >= 5 ? 1 : 0;
+const ESSAY_XU = { submit: 20, star: 15, full: 45 };
+const finalStars = e => e.pending ? 0 : (e.stars || 0);   // bài chưa chấm xong không tính sao
 const AI_SYS = `Bạn là cô giáo dạy Tiếng Việt tiểu học ở Việt Nam. Bạn chấm đoạn văn của học sinh lớp 4–5 đang ôn thi vào lớp 6 (sách Kết nối tri thức với cuộc sống).
 
 Chấm theo 5 tiêu chí (tổng 10), mỗi tiêu chí cho điểm theo bước 0,5:
@@ -387,7 +391,7 @@ async function handle(req, res) {
       stars = covStars(x0, game, add); p.xu = x0;
     }
     const paidStars = Math.max(prevStars, (((p.xu || {}).starPaid || {})[game]) || 0);
-    p.best = { ...(p.best || {}) }; if (!(p.best[game] >= stars)) p.best[game] = stars;
+    p.best = { ...(p.best || {}) }; if (!isThi(game) && !(p.best[game] >= stars)) p.best[game] = stars;   // thi thử: sao của trò cập nhật khi Cô Chấm AI chốt
     // xu: phần cộng/trừ trong lượt chơi do trình duyệt gửi lên (giới hạn hợp lí), thưởng thêm do máy chủ tính
     ensureGoal(p);
     const x = { ...(p.xu || {}) }, bonus = [];
@@ -395,7 +399,7 @@ async function handle(req, res) {
     // thi thử: mỗi đề được tối đa +20 (lần nộp đầu) + 10 mỗi sao vượt kỷ lục cũ của đề + 30 (lần đầu đạt 3 sao)
     if (isThi(game) && body.essay) {
       const de = String(body.essay.de || '').slice(0, 300), old = (p.essays || []).filter(e => e.de === de), prev = Math.max(0, ...old.map(e => e.stars || 0));
-      const cap = ((old.length ? 0 : 20) + 10 * Math.max(0, stars - prev) + (stars === 3 && prev < 3 ? 30 : 0)) * lvMul(game) * ISL_MUL[gameIsl(game)];
+      const cap = (old.length ? 0 : ESSAY_XU.submit) * lvMul(game) * ISL_MUL[gameIsl(game)];
       delta = Math.min(delta, cap);
     }
     // gợi ý kiếm thêm xu: lượt chơi đúng trò được gợi ý và có câu mới (thi thử: bài được xu)
@@ -407,7 +411,7 @@ async function handle(req, res) {
         x.goal = { game: goalPick({ ...p, xu: x }, game) };
       }
     }
-    if (stars === 3 && paidStars < 3) bonus.push(["Lần đầu đạt 3 sao ở trò này", Math.floor(50 * lvMul(game) * ISL_MUL[gameIsl(game)])]);
+    if (!isThi(game) && stars === 3 && paidStars < 3) bonus.push(["Lần đầu đạt 3 sao ở trò này", Math.floor(50 * lvMul(game) * ISL_MUL[gameIsl(game)])]);
     const today = vnDay(); x.days = Array.isArray(x.days) ? x.days : [];
     if (!x.days.includes(today)) {
       bonus.push(["Chơi hôm nay", 15]); x.days = [...x.days, today].slice(-60);
@@ -440,7 +444,7 @@ async function handle(req, res) {
     p.xu = x; p.bonus = bonus;
     p.essays = Array.isArray(p.essays) ? p.essays : [];
     if (isThi(game) && body.essay && body.essay.text) {
-      p.essays = [{ at: new Date().toISOString(), de: String(body.essay.de || '').slice(0, 300), text: String(body.essay.text).slice(0, 5000), stars, nc: game.endsWith('-nc'), tt: game.endsWith('-tt'), hint: !!body.essay.hint }, ...p.essays].slice(0, 50);
+      p.essays = [{ at: new Date().toISOString(), de: String(body.essay.de || '').slice(0, 300), text: String(body.essay.text).slice(0, 5000), stars, form: stars, pending: true, nc: game.endsWith('-nc'), tt: game.endsWith('-tt'), hint: !!body.essay.hint }, ...p.essays].slice(0, 50);
     }
     await progPut(p);
     return out({ ...report({ code: me.code, name: me.name, active: true }, p, false), bonus: p.bonus, jarOpened: p.jarOpened || 0, inJar: !wroteToday(p.xu || {}) && !isThi(game) });
@@ -477,14 +481,23 @@ async function handle(req, res) {
     if (tries >= 3) bad('Đề này Cô Chấm AI đã chấm 3 lần. Em thử một đề khác nhé.', 429);
     const ai = await aiGrade(de, yc, text, game.endsWith('-tt') ? 'Thử thách' : game.endsWith('-nc') ? 'Nâng cao' : 'Cơ bản');
     const prev = (x.aiBest || {})[de] || 0;
-    const gain = Math.floor(Math.max(0, AI_TIER(ai.score) - AI_TIER(prev)) * lvMul(game) * ISL_MUL[gameIsl(game)]);
     x.aiBest = { ...(x.aiBest || {}), [de]: Math.max(prev, ai.score) };
+    // chốt sao: thấp hơn giữa hình thức và nội dung; xu = phần sao vượt kỷ lục cũ của đề
+    const form = E[k].form != null ? E[k].form : (E[k].stars || 0), st = Math.min(form, AI_STARS(ai.score));
+    const prevSt = Math.max(0, ...E.filter((e, i) => i !== k && e.de === de).map(finalStars));
+    const mul = lvMul(game) * ISL_MUL[gameIsl(game)], lines = [];
+    if (st > prevSt) lines.push([`Bài đạt ${st} sao`, Math.floor(ESSAY_XU.star * (st - prevSt) * mul)]);
+    if (st === 3 && prevSt < 3) lines.push(['Bài đạt đủ 3 sao', Math.floor(ESSAY_XU.full * mul)]);
+    p.best = { ...(p.best || {}) };
+    if (st === 3 && ((p.best[game] || 0) < 3)) lines.push(['Lần đầu đạt 3 sao ở trò này', Math.floor(50 * mul)]);
+    if (!(p.best[game] >= st)) p.best[game] = st;
+    const gain = lines.reduce((a, b) => a + b[1], 0);
     x.aiTry = { ...(x.aiTry || {}), [de]: tries + 1 };
     x.aiDay = { day: today, n: day.n + 1 };
     if (gain) { x.total = (x.total || 0) + gain; x.peak = Math.max(x.peak || 0, x.total); }
-    E[k] = { ...E[k], ai: { ...ai, at: new Date().toISOString() } };
+    E[k] = { ...E[k], stars: st, form, pending: false, ai: { ...ai, at: new Date().toISOString() } };
     p.essays = E; p.xu = x; await progPut(p);
-    return out({ ai: E[k].ai, gain, left: 3 - tries - 1, xu: xuOut(x) });
+    return out({ ai: E[k].ai, gain, lines, stars: st, form, aiStars: AI_STARS(ai.score), best: p.best, left: 3 - tries - 1, xu: xuOut(x) });
   }
   if (a === "badge.claim") {
     const me = need(await who(req), ["student"]);
