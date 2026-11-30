@@ -89,7 +89,10 @@ async function who(req) {
 const need = (me, roles) => { if (!me) bad('Hãy đăng nhập lại.', 401); if (!roles.includes(me.role)) bad('Tài khoản này không có quyền làm việc đó.', 403); return me; };
 
 // ---------- dữ liệu gửi về trình duyệt
-const essaysOut = es => (Array.isArray(es) ? es : []).map(e => ({ at: e.at, de: e.de, text: e.text, stars: e.stars, form: e.form, pending: !!e.pending, nc: !!e.nc, tt: !!e.tt, comment: e.comment || '', commentBy: e.commentBy || '', commentAt: e.commentAt || null, hint: !!e.hint, ai: e.ai || null }));
+// bài viết: giữ đủ chữ cho 60 bài gần nhất; bài cũ hơn giữ hồ sơ gọn (đề, sao, mức, điểm AI, nhận xét) để vẫn đếm được số đề đã viết
+const ESSAY_FULL = 60, ESSAY_MAX = 1000;
+const essayTrim = E => E.slice(0, ESSAY_MAX).map((e, i) => i < ESSAY_FULL || e.arch ? e : { at: e.at, de: e.de, stars: e.stars, form: e.form, pending: !!e.pending, nc: !!e.nc, tt: !!e.tt, hint: !!e.hint, comment: e.comment || '', commentBy: e.commentBy || '', commentAt: e.commentAt || null, ai: e.ai ? { score: e.ai.score } : null, arch: true });
+const essaysOut = es => (Array.isArray(es) ? es : []).map(e => ({ at: e.at, de: e.de, text: e.text, stars: e.stars, form: e.form, pending: !!e.pending, nc: !!e.nc, tt: !!e.tt, comment: e.comment || '', commentBy: e.commentBy || '', commentAt: e.commentAt || null, hint: !!e.hint, ai: e.ai || null, arch: !!e.arch }));
 // ---------- xu và quà
 const DEFAULT_GIFTS = [
   { m: 1000, name: "1 bộ sticker" }, { m: 2000, name: "30 phút chơi game" },
@@ -444,7 +447,7 @@ async function handle(req, res) {
     p.xu = x; p.bonus = bonus;
     p.essays = Array.isArray(p.essays) ? p.essays : [];
     if (isThi(game) && body.essay && body.essay.text) {
-      p.essays = [{ at: new Date().toISOString(), de: String(body.essay.de || '').slice(0, 300), text: String(body.essay.text).slice(0, 5000), stars, form: stars, pending: true, nc: game.endsWith('-nc'), tt: game.endsWith('-tt'), hint: !!body.essay.hint }, ...p.essays].slice(0, 50);
+      p.essays = essayTrim([{ at: new Date().toISOString(), de: String(body.essay.de || '').slice(0, 300), text: String(body.essay.text).slice(0, 5000), stars, form: stars, pending: true, nc: game.endsWith('-nc'), tt: game.endsWith('-tt'), hint: !!body.essay.hint }, ...p.essays]);
     }
     await progPut(p);
     return out({ ...report({ code: me.code, name: me.name, active: true }, p, false), bonus: p.bonus, jarOpened: p.jarOpened || 0, inJar: !wroteToday(p.xu || {}) && !isThi(game) });

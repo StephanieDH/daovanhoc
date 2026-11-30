@@ -647,7 +647,7 @@ function submitThi(){
 function renderEssays(){
   const el=document.getElementById('essays');if(!el)return;
   if(!isStudent()){el.innerHTML='';return}
-  el.innerHTML=essays.length?`<div class="panel"><h3>Bài đã nộp (${essays.length})</h3>${essays.map(e=>`<details class="essay"${e.comment?' open':''}><summary>${stars(e.stars||0)}${e.pending?'<small class="tamtinh">tạm tính</small>':''} <span>${esc(new Date(e.at).toLocaleDateString('vi-VN'))} · ${esc(e.de)}</span>${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.comment?'<span class="badge soft">có nhận xét</span>':''}</summary><p>${esc(e.text)}</p>${e.ai?aiHtml(e.ai,0,''):''}${e.comment?`<div class="msg info"><b>${esc(e.commentBy||'Thầy cô')}:</b><span>${esc(e.comment)}</span></div>`:''}</details>`).join('')}</div>`:'';
+  const EV=essays.filter(e=>!e.arch),na=essays.length-EV.length;el.innerHTML=EV.length?`<div class="panel"><h3>Bài đã nộp (${essays.length})</h3>${na?`<p class="fine">Hiện ${EV.length} bài gần nhất; ${na} bài cũ hơn đã được lưu trữ gọn (vẫn tính sao và huy hiệu).</p>`:''}${EV.map(e=>`<details class="essay"${e.comment?' open':''}><summary>${stars(e.stars||0)}${e.pending?'<small class="tamtinh">tạm tính</small>':''} <span>${esc(new Date(e.at).toLocaleDateString('vi-VN'))} · ${esc(e.de)}</span>${e.ai?`<span class="badge soft">AI ${String(e.ai.score).replace('.',',')}/10</span>`:''}${e.comment?'<span class="badge soft">có nhận xét</span>':''}</summary><p>${esc(e.text)}</p>${e.ai?aiHtml(e.ai,0,''):''}${e.comment?`<div class="msg info"><b>${esc(e.commentBy||'Thầy cô')}:</b><span>${esc(e.comment)}</span></div>`:''}</details>`).join('')}</div>`:'';
 }
 
 /* ---------- Phân loại từ ---------- */
@@ -841,7 +841,7 @@ async function renderDash(h){
   const S=DASH.students;
   if(h.startsWith('hs-')){const st=S.find(s=>s.code===h.slice(3));if(st)return renderKid(st,{back:me.role!=='parent'||S.length>1,canComment:me.role!=='parent',canGift:true});h='theo-doi'}
   if(me.role==='parent'){if(S.length===1)return renderKid(S[0],{back:false,canComment:false,canGift:true});return listParent(S)}
-  const wait=S.reduce((a,s)=>a+s.essays.filter(e=>!e.comment).length,0);
+  const wait=S.reduce((a,s)=>a+s.essays.filter(e=>!e.comment&&!e.arch).length,0);
   const pend=S.reduce((a,s)=>a+(s.xu.req||[]).filter(r=>r.status==='pending').length,0);
   const tabs=[['hs','Học sinh'],['bai',`Bài viết chờ nhận xét${wait?` <span class="badge">${wait}</span>`:''}`],['qua',`Đổi quà${pend?` <span class="badge">${pend}</span>`:''}`]].concat(me.role==='admin'?[['ql','Quản lý']]:[]);
   if(TAB==='ql'&&me.role!=='admin')TAB='hs';
@@ -856,12 +856,12 @@ function tableStudents(S){
   const act=S.filter(s=>s.active);
   if(!act.length)return `<div class="board"><p>Chưa có học sinh nào. Thêm học sinh trong <a href="${ENG_APP}" target="_blank" rel="noopener">app tiếng Anh</a>, mã sẽ tự có ở đây.</p></div>`;
   return `<div class="tablewrap"><table class="dt"><thead><tr><th>Học sinh</th>${ISLANDS.map((x,k)=>`<th class="c${k}"><span class="isle-dot"></span>${shortIsl(k)}</th>`).join('')}<th>Sao tổng</th><th>Xu</th><th>Huy hiệu</th><th>Chơi gần nhất</th></tr></thead><tbody>
-    ${act.map(s=>{const p=islPctAll(s.best),t=p.reduce((a,x)=>a+x.got,0),tm=p.reduce((a,x)=>a+x.max,0),bl=badgeList(s.xu,s.essays),w=s.essays.filter(e=>!e.comment).length;
+    ${act.map(s=>{const p=islPctAll(s.best),t=p.reduce((a,x)=>a+x.got,0),tm=p.reduce((a,x)=>a+x.max,0),bl=badgeList(s.xu,s.essays),w=s.essays.filter(e=>!e.comment&&!e.arch).length;
       return `<tr class="link" data-act="d-open" data-code="${esc(s.code)}" tabindex="0"><td><b>${esc(s.name)}</b>${w?` <span class="badge" title="Bài chờ nhận xét">${w}</span>`:''}<br><span class="fine">${esc(s.code)}</span></td>${p.map(x=>`<td class="c${x.k}"><div class="pbar"><i style="width:${Math.round(x.got/x.max*100)}%"></i></div><span class="fine"><span class="sy">★</span> ${x.got}/${x.max}</span></td>`).join('')}<td><span class="sy">★</span> <b>${t}</b>/${tm}</td><td>${vn(s.xu.total)}${(s.xu.req||[]).some(r=>r.status==='pending')?' <span class="badge soft">xin quà</span>':''}</td><td><b>${bl.filter(b=>b.ok).length}</b>/${bl.length}</td><td>${fmtDate(s.updated)}</td></tr>`}).join('')}
     </tbody></table></div><p class="fine">Bấm vào một học sinh để xem từng trò chơi, bài thi thử, xu và quà.</p>`;
 }
 function essayFeed(S){
-  const all=[];S.forEach(s=>s.essays.forEach(e=>all.push({s,e})));
+  const all=[];S.forEach(s=>s.essays.forEach(e=>{if(!e.arch)all.push({s,e})}));
   all.sort((x,y)=>(!!x.e.comment-!!y.e.comment)||(x.e.at<y.e.at?1:-1));
   if(!all.length)return '<div class="board"><p>Chưa có bài thi thử nào được nộp.</p></div>';
   return all.map(({s,e})=>essayCard(s,e,true)).join('');
@@ -899,7 +899,7 @@ function renderKid(st,o){
     <h2 class="sec">Xu và quà</h2><div class="board">${shelfHtml(st.xu,{code:st.code,canDecide:!!o.canGift})}${o.canGift?giftEditor(st):''}</div>
     <h2 class="sec">Huy hiệu</h2><div class="board">${badgePanel(st.xu,st.essays)}</div>
     <h2 class="sec">Bài thi thử đã nộp (${st.essays.length})</h2>
-    ${st.essays.length?st.essays.map(e=>essayCard(st,e,o.canComment)).join(''):'<p class="fine">Chưa có bài nào.</p>'}`;
+    ${(V=>V.length?(st.essays.length>V.length?`<p class="fine">Hiện ${V.length} bài gần nhất; ${st.essays.length-V.length} bài cũ hơn đã được lưu trữ gọn.</p>`:'')+V.map(e=>essayCard(st,e,o.canComment)).join(''):'<p class="fine">Chưa có bài nào.</p>')(st.essays.filter(e=>!e.arch))}`;
   window.scrollTo(0,0);
 }
 function giftState(g,x){if((x.req||[]).some(q=>q.m===g.m&&q.status==='pending'))return 'pending';return (x.total||0)>=g.m?'open':'locked'}
