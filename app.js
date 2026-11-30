@@ -552,7 +552,7 @@ function analyze(text){
   return {n:sents.length,c,html:html.join(' ')};
 }
 function checks(a){const D=G.de;return [
-  {ok:a.n>=D.min&&a.n<=D.max,t:`Số câu: ${a.n} (đề yêu cầu ${D.min}–${D.max} câu)`,h:a.n<D.min?'Viết thêm vài câu nữa cho đủ ý.':a.n>D.max?'Đoạn văn hơi dài, thử gộp hoặc bớt câu.':''},
+  {ok:a.n>=D.min,t:`Số câu: ${a.n} (ít nhất ${D.min} câu)`,h:a.n<D.min?'Viết thêm vài câu nữa cho đủ ý.':''},
   ...D.needs.map(k=>({ok:a.c[k]>0,t:`${NEED[k].n}: ${a.c[k]}`,h:NEED[k].h}))]}
 BUILD['thi-thu']=()=>{
   const all=qrows('thi-thu');
@@ -561,7 +561,7 @@ BUILD['thi-thu']=()=>{
   G.view=()=>{
     const D=G.de;
     $app.innerHTML=bar(G.g)+`<div class="board">
-      <div class="de"><span class="lbl">Đề bài</span><p>${D.de}</p><p class="req">Đoạn văn từ ${D.min} đến ${D.max} câu, có dùng ít nhất: ${D.needs.map(k=>NEED[k].n.toLowerCase()).join('; ')}.</p></div>
+      <div class="de"><span class="lbl">Đề bài</span><p>${D.de}</p><p class="req">Đoạn văn ít nhất ${D.min} câu (khoảng ${D.min}–${D.max} câu là vừa, viết dài hơn cũng được), có dùng ít nhất: ${D.needs.map(k=>NEED[k].n.toLowerCase()).join('; ')}.</p></div>
       ${GOIY[D.de]?`<div class="hb"><button class="hint-btn${G.hintOpen?' on':''}" data-act="hint" aria-expanded="${G.hintOpen}">💡 ${G.hintOpen?'Ẩn gợi ý dàn bài':'Gợi ý dàn bài'}</button></div>${G.hintOpen?hintHtml(D):''}`:''}
       <label class="ask" for="essay">Bài làm của bé:</label>
       <textarea id="essay" spellcheck="false" placeholder="Bắt đầu viết đoạn văn ở đây…">${esc(G.text)}</textarea>
@@ -592,11 +592,11 @@ function hintHtml(D){
 }
 // Cô Chấm AI: chấm nội dung sau khi bài đã lưu
 function aiHtml(ai,gain,note){
-  const v=n=>String(n).replace('.',','),row=(t,n,m)=>`<span>${t}<span class="aibar"><i style="width:${Math.round(n/m*100)}%"></i></span></span><b>${v(n)}/${m}</b>`;
+  const v=n=>String(n).replace('.',','),row=(t,n,m)=>`<span>${t}<span class="aibar"><i style="width:${Math.round(n/m*100)}%"></i></span></span><b>${v(n)}/${v(m)}</b>`;
   const lv=ai.score>=9?'Giỏi':ai.score>=7?'Khá':ai.score>=5?'Đạt':'Cần cố gắng';
   return `<div class="aibox"><div class="aihd"><span class="ailbl">🤖 Cô Chấm AI nhận xét</span><span class="aipill">${lv}${gain?' · +'+gain+' xu':''}</span></div>
     <div class="aiscore">${v(ai.score)} <small>/ 10 điểm nội dung</small></div>
-    <div class="aicrit">${row('Đúng đề, đủ ý',ai.dung_de,3)}${row('Câu văn, từ ngữ gợi tả',ai.cau_van,3)}${row('Liên kết, trình tự',ai.lien_ket,2)}${row('Chính tả, dấu câu',ai.chinh_ta,2)}</div>
+    <div class="aicrit">${ai.logic!=null?row('Đúng đề, đủ ý',ai.dung_de,2)+row('Câu văn, từ ngữ gợi tả',ai.cau_van,3)+row('Liên kết câu',ai.lien_ket,1.5)+row('Logic, hợp lí',ai.logic,2)+row('Chính tả, dấu câu',ai.chinh_ta,1.5):row('Đúng đề, đủ ý',ai.dung_de,3)+row('Câu văn, từ ngữ gợi tả',ai.cau_van,3)+row('Liên kết, trình tự',ai.lien_ket,2)+row('Chính tả, dấu câu',ai.chinh_ta,2)}</div>
     ${ai.tong?`<p class="aitong">${esc(ai.tong)}</p>`:''}
     <div class="aitwo"><div class="aiok"><b>👍 Em làm tốt</b><ul>${ai.tot.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
     <div class="aifix"><b>✏️ Em sửa thêm</b><ul>${ai.sua.map(t=>`<li>${esc(t)}</li>`).join('')||'<li>Bài viết tốt rồi!</li>'}</ul></div></div>
@@ -606,7 +606,7 @@ function aiHtml(ai,gain,note){
 async function aiGradeThi(de,text){
   const el=()=>document.getElementById('aibox');if(!el())return;
   el().innerHTML='<div class="aibox aiwait">🤖 Cô Chấm AI đang đọc bài của em…</div>';
-  const D=G.de,yc=`Từ ${D.min} đến ${D.max} câu; dùng: ${D.needs.map(k=>NEED[k].n.toLowerCase()).join(', ')}`;
+  const D=G.de,yc=`Ít nhất ${D.min} câu (gợi ý ${D.min}–${D.max} câu; viết dài hơn KHÔNG bị trừ điểm); dùng: ${D.needs.map(k=>NEED[k].n.toLowerCase()).join(', ')}`;
   try{const d=await call('grade',{game:G.g.id,de,text,yc});if(d.xu){xu=d.xu;renderTotal()}
     if(d.gain)toast(d.gain,'Cô Chấm AI: '+String(d.ai.score).replace('.',',')+' điểm');
     if(el())el().innerHTML=aiHtml(d.ai,d.gain,d.again?'Bài này cô đã chấm rồi, đây là kết quả lần trước.':d.left!=null?`Đề này em còn ${d.left} lần nhờ cô chấm.`:'');
