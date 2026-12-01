@@ -13,7 +13,7 @@ const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '');
 const LOCAL = process.env.DCV_LOCAL === '1';
 const T = 'dcv_progress';
 const DAY = 86400000;
-const GAME_BASE = ['cay-cau','tau-chu','tham-tu','ghep-cau','cau-noi','sua-cau','so-sanh','nhan-hoa','cam-thu','noi-doi','kinh-lup','tu-lay','thanh-ngu','xep-doan','thi-thu','dau-cau','phan-loai','nhieu-nghia','cap-tu','chinh-ta','doc-hieu'];
+const GAME_BASE = ['cay-cau','tau-chu','tham-tu','ghep-cau','cau-noi','sua-cau','so-sanh','nhan-hoa','cam-thu','noi-doi','kinh-lup','tu-lay','thanh-ngu','xep-doan','thi-thu','dau-cau','phan-loai','nhieu-nghia','cap-tu','chinh-ta','doc-hieu','bac-cau','diep-ngu'];
 // Thử thách (Thách đấu): id <trò>-tt, ngân hàng data/tt-*.js; chưa có câu thì BANK_ROWS = 0 nên mọi phần Thử thách tự ẩn
 const GAME_IDS = [...GAME_BASE, ...GAME_BASE.map(g => g + '-nc'), ...GAME_BASE.map(g => g + '-tt')];
 const isThi = g => g === 'thi-thu' || g === 'thi-thu-nc' || g === 'thi-thu-tt';
@@ -101,9 +101,9 @@ const giftsOf = x => (Array.isArray(x && x.gifts) && x.gifts.length ? x.gifts : 
 const vnDay = (ms = Date.now()) => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
 function dayStreak(days, today) { const set = new Set(days); let n = 0, d = Date.parse(today + "T00:00:00Z"); while (set.has(new Date(d).toISOString().slice(0, 10))) { n++; d -= DAY; } return n; }
 function bestRun(days) { const s = [...new Set(days || [])].sort(); let best = 0, run = 0, prev = 0; for (const d of s) { const ms = Date.parse(d + "T00:00:00Z"); run = prev && ms - prev === DAY ? run + 1 : 1; prev = ms; best = Math.max(best, run); } return best; }
-// Gợi ý kiếm thêm xu: máy gợi ý 1 trò/mức bé làm được ít nhất, ưu tiên Viết đoạn và Kính lúp cảm thụ.
+// Gợi ý kiếm thêm xu: máy gợi ý 1 trò/mức bé làm được ít nhất, ưu tiên Viết đoạn và Đảo Cảm thụ.
 // Xong một lượt có câu mới (hoặc bài viết được xu) thì +50 xu, tối đa 3 lần/ngày, rồi gợi ý trò khác.
-const GOAL_FAV = ['xep-doan', 'doc-hieu', 'thi-thu', 'cam-thu'];
+const GOAL_FAV = ['xep-doan', 'doc-hieu', 'thi-thu', 'cam-thu', 'bac-cau'];
 // Thử thách của mỗi trò chỉ mở khi Nâng cao của trò đó làm đúng trên 85% câu (Phòng thi thử: đã viết trên 85% đề Nâng cao)
 const TT_OPEN = 0.85;
 function ttOpen(p, game) {
@@ -139,50 +139,53 @@ const xuOut = x => { x = x || {}; return { total: x.total || 0, jar: jarValue(x)
 // số lượt hoàn hảo hợp lệ: dữ liệu cũ (chưa dọn) tính tối đa 5
 const pfCount = x => x.perfectV ? (x.perfect || 0) : Math.min(5, x.perfect || 0);
 const BADGE_FIXED = { streak10: 100, streak20: 200, streak30: 300, perfect5: 200, perfect10: 250, perfect20: 300, perfect35: 350, perfect50: 400, perfect100: 450, days7: 150, days30: 300, write5: 200, write2s: 300, write3s: 400, writeN5: 600, writeN10: 800, writeN20: 1200, king: 1000, legend: 2000, god: 3000, writeL10: 1500, writeL20: 2000, writeL35: 3000 };
-// hệ số xu theo đảo: 0 Mở rộng câu ×1; 1 Câu ghép, 2 Tu từ, 3 Từ ngữ ×½; 4 Viết đoạn (gồm thi thử) ×2
-const ISL_MUL = [1, 0.5, 0.5, 0.5, 2];
+// hệ số xu theo đảo: 0 Mở rộng câu ×1; 1 Câu ghép, 2 Tu từ, 3 Từ ngữ ×½; 4 Viết đoạn (gồm thi thử) ×2; 5 Cảm thụ ×1,5 (01/12/2026)
+const ISL_MUL = [1, 0.5, 0.5, 0.5, 2, 1.5];
 const gameIsl = g => { g = String(g).replace(/-(nc|tt)$/, ''); if (g === 'thi-thu') return 4; const k = ISL_GAMES.findIndex(a => a.includes(g)); return k < 0 ? 0 : k; };
 function badgeReward(id) {
   let m = /^([a-z-]+)-tt-(dong|bac|vang)$/.exec(id);
   if (m && GAME_BASE.includes(m[1]) && m[1] !== "thi-thu") return { dong: 350, bac: 400, vang: 450 }[m[2]] * ISL_MUL[gameIsl(m[1])];
-  m = /^lisl([0-4])-([123])$/.exec(id); if (m) return ({ 1: 700, 3: 800, 2: 900 })[m[2]] * ISL_MUL[+m[1]];
+  m = /^lisl([0-5])-([123])$/.exec(id); if (m) return ({ 1: 700, 3: 800, 2: 900 })[m[2]] * ISL_MUL[+m[1]];
   m = /^([a-z-]+)-nc-(dong|bac|vang)$/.exec(id);
   if (m && GAME_BASE.includes(m[1]) && m[1] !== "thi-thu") return { dong: 200, bac: 250, vang: 300 }[m[2]] * ISL_MUL[gameIsl(m[1])];
   m = /^([a-z-]+)-(dong|bac|vang)$/.exec(id);
   if (m && GAME_IDS.includes(m[1]) && m[1] !== "thi-thu") return { dong: 50, bac: 100, vang: 150 }[m[2]] * ISL_MUL[gameIsl(m[1])];
   // huy hiệu đảo 9 bậc, thưởng tăng đều 100: isl k-1/3/2 = Đồng/Bạc/Vàng (100/200/300), nisl k-1/3/2 = Titan/Platinum/Emerald (400/500/600)
-  m = /^isl([0-4])-([123])$/.exec(id); if (m) return ({ 1: 100, 3: 200, 2: 300 })[m[2]] * ISL_MUL[+m[1]];
-  m = /^nisl([0-4])-([123])$/.exec(id); if (m) return ({ 1: 400, 3: 500, 2: 600 })[m[2]] * ISL_MUL[+m[1]];
+  m = /^isl([0-5])-([123])$/.exec(id); if (m) return ({ 1: 100, 3: 200, 2: 300 })[m[2]] * ISL_MUL[+m[1]];
+  m = /^nisl([0-5])-([123])$/.exec(id); if (m) return ({ 1: 400, 3: 500, 2: 600 })[m[2]] * ISL_MUL[+m[1]];
   return BADGE_FIXED[id] || 0;
 }
 // Số câu (số dòng) của từng ngân hàng: phải khớp với data/*.js (cam-thu = 50 ở tu-tu.js + 20 ở dau-cau.js).
 const BANK_ROWS = { "cay-cau": 50, "tau-chu": 50, "tham-tu": 50, "dau-cau": 51, "ghep-cau": 50, "cau-noi": 50, "sua-cau": 52, "so-sanh": 50, "nhan-hoa": 50, "cam-thu": 70,
-  "noi-doi": 13, "kinh-lup": 50, "tu-lay": 53, "thanh-ngu": 51, "phan-loai": 50, "nhieu-nghia": 52, "cap-tu": 57, "chinh-ta": 55, "xep-doan": 50, "doc-hieu": 50 };
+  "noi-doi": 13, "kinh-lup": 50, "tu-lay": 53, "thanh-ngu": 51, "phan-loai": 50, "nhieu-nghia": 52, "cap-tu": 57, "chinh-ta": 55, "xep-doan": 50, "doc-hieu": 50, "bac-cau": 30, "diep-ngu": 40 };
 // Số dòng ngân hàng mức Nâng cao (data/nc-*.js) — chạy lại script khi thêm câu
-const BANK_ROWS_NC = {"cam-thu-nc":104,"cap-tu-nc":101,"cau-noi-nc":100,"cay-cau-nc":105,"chinh-ta-nc":101,"dau-cau-nc":100,"doc-hieu-nc":35,"ghep-cau-nc":101,"kinh-lup-nc":104,"nhan-hoa-nc":100,"nhieu-nghia-nc":100,"noi-doi-nc":25,"phan-loai-nc":104,"so-sanh-nc":102,"sua-cau-nc":100,"tau-chu-nc":101,"tham-tu-nc":100,"thanh-ngu-nc":104,"thi-thu-nc":50,"tu-lay-nc":114,"xep-doan-nc":100};
+const BANK_ROWS_NC = {"cam-thu-nc":104,"cap-tu-nc":101,"cau-noi-nc":100,"cay-cau-nc":105,"chinh-ta-nc":101,"dau-cau-nc":100,"doc-hieu-nc":35,"ghep-cau-nc":101,"kinh-lup-nc":104,"nhan-hoa-nc":100,"nhieu-nghia-nc":100,"noi-doi-nc":25,"phan-loai-nc":104,"so-sanh-nc":102,"sua-cau-nc":100,"tau-chu-nc":101,"tham-tu-nc":100,"thanh-ngu-nc":104,"thi-thu-nc":50,"tu-lay-nc":114,"xep-doan-nc":100,"bac-cau-nc":20,"diep-ngu-nc":40};
 // Số dòng ngân hàng Thử thách (data/tt-*.js) — chạy lại script khi thêm câu
 const BANK_ROWS_TT = { "cam-thu-tt": 70, "so-sanh-tt": 100, "nhan-hoa-tt": 100, "doc-hieu-tt": 34, "xep-doan-tt": 100, "cay-cau-tt": 100, "tau-chu-tt": 100, "tham-tu-tt": 101, "dau-cau-tt": 100, "ghep-cau-tt": 100, "cau-noi-tt": 100, "sua-cau-tt": 100, "noi-doi-tt": 25, "kinh-lup-tt": 100, "tu-lay-tt": 104, "thanh-ngu-tt": 101, "phan-loai-tt": 100, "nhieu-nghia-tt": 100, "cap-tu-tt": 101, "chinh-ta-tt": 100 };
 Object.assign(BANK_ROWS, BANK_ROWS_NC, BANK_ROWS_TT);
-const ISL_GAMES = [["cay-cau", "tau-chu", "tham-tu", "dau-cau"], ["ghep-cau", "cau-noi", "sua-cau"], ["so-sanh", "nhan-hoa", "cam-thu"],
-  ["noi-doi", "kinh-lup", "tu-lay", "thanh-ngu", "phan-loai", "nhieu-nghia", "cap-tu", "chinh-ta"], ["xep-doan", "doc-hieu"]];
+const ISL_GAMES = [["cay-cau", "tau-chu", "tham-tu", "dau-cau"], ["ghep-cau", "cau-noi", "sua-cau"], ["so-sanh", "nhan-hoa", "diep-ngu"],
+  ["noi-doi", "kinh-lup", "tu-lay", "thanh-ngu", "phan-loai", "nhieu-nghia", "cap-tu", "chinh-ta"], ["xep-doan", "doc-hieu"], ["cam-thu", "bac-cau"]];
+// huy hiệu đảo theo mức (-nc/-tt): chỉ tính các trò của đảo đã có mức đó; đảo chưa có trò nào ở mức đó thì không tính cho Huyền thoại / Thủy Thần
+const islLv = (k, suf) => ISL_GAMES[k].filter(g => BANK_ROWS[g + suf] > 0);
+const islWith = suf => ISL_GAMES.map((_, k) => islLv(k, suf).length ? k : -1).filter(k => k >= 0);
 // Máy chủ tự kiểm tra điều kiện của huy hiệu trước khi thưởng xu
 function earned(id, p) {
   const x = p.xu || {}, sv = x.solved || {}, E = Array.isArray(p.essays) ? p.essays : [];
   const deN = f => new Set(E.filter(f).map(e => e.de)).size;  // số đề khác nhau
   const tierOk = (g, tier) => BANK_ROWS[g] > 0 && (sv[g] || []).length >= Math.ceil(BANK_ROWS[g] * { dong: 0.4, bac: 0.7, vang: 1 }[tier]);
   let m = /^([a-z-]+)-(dong|bac|vang)$/.exec(id); if (m) return tierOk(m[1], m[2]);
-  m = /^isl([0-4])-([123])$/.exec(id); if (m) return ISL_GAMES[+m[1]].every(g => tierOk(g, ({ 1: "dong", 3: "bac", 2: "vang" })[m[2]]));
-  m = /^nisl([0-4])-([123])$/.exec(id); if (m) return ISL_GAMES[+m[1]].every(g => tierOk(g + "-nc", ({ 1: "dong", 3: "bac", 2: "vang" })[m[2]]));
-  m = /^lisl([0-4])-([123])$/.exec(id); if (m) return ISL_GAMES[+m[1]].every(g => tierOk(g + "-tt", ({ 1: "dong", 3: "bac", 2: "vang" })[m[2]]));
+  m = /^isl([0-5])-([123])$/.exec(id); if (m) return ISL_GAMES[+m[1]].every(g => tierOk(g, ({ 1: "dong", 3: "bac", 2: "vang" })[m[2]]));
+  m = /^nisl([0-5])-([123])$/.exec(id); if (m) return islLv(+m[1], "-nc").length > 0 && islLv(+m[1], "-nc").every(g => tierOk(g + "-nc", ({ 1: "dong", 3: "bac", 2: "vang" })[m[2]]));
+  m = /^lisl([0-5])-([123])$/.exec(id); if (m) return islLv(+m[1], "-tt").length > 0 && islLv(+m[1], "-tt").every(g => tierOk(g + "-tt", ({ 1: "dong", 3: "bac", 2: "vang" })[m[2]]));
   switch (id) {
     case "streak10": return (x.maxStreak || 0) >= 10; case "streak20": return (x.maxStreak || 0) >= 20; case "streak30": return (x.maxStreak || 0) >= 30;
     case "perfect5": return pfCount(x) >= 5; case "perfect10": return pfCount(x) >= 10; case "perfect20": return pfCount(x) >= 20;
     case "perfect35": return pfCount(x) >= 35; case "perfect50": return pfCount(x) >= 50; case "perfect100": return pfCount(x) >= 100; case "days7": return bestRun(x.days) >= 7; case "days30": return bestRun(x.days) >= 30;
     case "write5": return deN(() => true) >= 5; case "write2s": return deN(e => finalStars(e) >= 2) >= 10; case "write3s": return deN(e => finalStars(e) === 3) >= 10;
     case "writeN5": return deN(e => e.nc && finalStars(e) === 3) >= 10; case "writeN10": return deN(e => e.nc && finalStars(e) === 3) >= 20; case "writeN20": return deN(e => e.nc && finalStars(e) === 3) >= 35;
-    case "king": return [0, 1, 2, 3, 4].every(k => earned("isl" + k + "-2", p));
-    case "legend": return [0, 1, 2, 3, 4].every(k => earned("nisl" + k + "-2", p));
-    case "god": return [0, 1, 2, 3, 4].every(k => earned("lisl" + k + "-2", p));
+    case "king": return ISL_GAMES.every((_, k) => earned("isl" + k + "-2", p));
+    case "legend": return islWith("-nc").every(k => earned("nisl" + k + "-2", p));
+    case "god": return islWith("-tt").every(k => earned("lisl" + k + "-2", p));
     case "writeL10": return deN(e => e.tt && finalStars(e) === 3) >= 10; case "writeL20": return deN(e => e.tt && finalStars(e) === 3) >= 20; case "writeL35": return deN(e => e.tt && finalStars(e) === 3) >= 35;
   }
   return false;

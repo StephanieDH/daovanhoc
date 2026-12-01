@@ -4,10 +4,25 @@
 const ISLANDS=[
  {name:'Đảo Mở rộng câu',blurb:'Làm câu ngắn dài ra, hiểu từng thành phần của câu.'},
  {name:'Đảo Câu ghép',blurb:'Nối các ý bằng kết từ, cặp kết từ cho đúng nghĩa.'},
- {name:'Đảo Tu từ',blurb:'So sánh, nhân hóa, điệp ngữ và cảm nhận cái hay của câu thơ.'},
+ {name:'Đảo Tu từ',blurb:'So sánh, nhân hóa, điệp ngữ: nhận ra và dùng biện pháp tu từ.'},
  {name:'Đảo Từ ngữ',blurb:'Từ gợi tả, từ láy, thành ngữ và tục ngữ.'},
- {name:'Đảo Viết đoạn',blurb:'Ghép câu thành đoạn văn và làm bài thi thử.'}
+ {name:'Đảo Viết đoạn',blurb:'Ghép câu thành đoạn văn và làm bài thi thử.'},
+ {name:'Đảo Cảm thụ',blurb:'Đọc ca dao, câu thơ; hiểu cái hay và viết đoạn cảm nhận theo khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết.'}
 ];
+// trò sắp có của Đảo Cảm thụ: chỉ hiện thẻ "Sắp có" trên bản đồ, chưa vào GAMES
+const SOON=[
+ {is:5,name:'Thợ lặn tìm ngọc',nh:['tim'],skill:'Lặn vào câu thơ, mò ra từ ngữ “đắt” nhất, đáng giá nhất.'},
+ {is:5,name:'Mở khóa bí mật',nh:['hieu'],skill:'Lắp 3 mảnh: biện pháp, hình ảnh, tác dụng để mở bí mật: câu thơ hay ở đâu.'},
+ {is:5,name:'Cập bến cảm xúc',nh:['cam'],skill:'Lái thuyền cập đúng bến: cảm xúc thật, đúng mức, có lý do.'},
+ {is:5,name:'Phòng khám bạn Gà',nh:['soat'],skill:'Khám đoạn cảm thụ của bạn Gà: thiếu nhịp, nhầm biện pháp, cảm xúc lệch.'}
+];
+// nhãn nhịp của khung cảm thụ (màu theo biến CSS)
+const NHIP={mo:'Mở',tim:'Tìm',thay:'Thấy',hieu:'Hiểu',cam:'Cảm',ket:'Kết',soat:'Soát lỗi'};
+const nhTag=k=>`<i class="nh k-${k==='mo'||k==='ket'?'mk':k}">${NHIP[k]}</i>`;
+const nhs=g=>g.nh?`<div class="nhs">${g.nh.map(nhTag).join('')}</div>`:'';
+const NEW_IDS=new Set(['bac-cau','diep-ngu']);
+// thứ tự thẻ trò (cả thẻ "Sắp có") trên trang đảo
+const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà']};
 const GAMES=[
  {id:'cay-cau',is:0,name:'Cây câu',skill:'Thêm thành phần phụ: khi nào, ở đâu, như thế nào, để làm gì.'},
  {id:'tau-chu',is:0,name:'Tàu chữ',skill:'Nhận ra trạng ngữ chỉ thời gian, nơi chốn, nguyên nhân, mục đích, phương tiện.'},
@@ -17,7 +32,8 @@ const GAMES=[
  {id:'sua-cau',is:1,name:'Sửa câu sai',skill:'Phát hiện và sửa kết từ bị dùng sai.'},
  {id:'so-sanh',is:2,name:'Xưởng so sánh',skill:'Chọn hình ảnh so sánh vừa hợp lý, vừa gợi tả.'},
  {id:'nhan-hoa',is:2,name:'Phép thuật nhân hóa',skill:'Phân biệt nhân hóa với so sánh, chọn câu nhân hóa hay.'},
- {id:'cam-thu',is:2,name:'Kính lúp cảm thụ',skill:'Hiểu cái hay của hình ảnh, biện pháp tu từ, nghĩa của từ và dấu câu.'},
+ {id:'diep-ngu',is:2,name:'Hang tiếng vọng',skill:'Tìm từ ngữ được lặp lại, hiểu điệp từ, điệp ngữ nhấn mạnh điều gì và phân biệt với lỗi lặp từ.'},
+ {id:'cam-thu',is:5,name:'Kính lúp cảm thụ',nh:['thay','hieu'],skill:'Soi kỹ hình ảnh, biện pháp tu từ, nghĩa của từ và dấu câu trong ca dao, câu thơ.'},
  {id:'noi-doi',is:3,name:'Nối đôi bạn thân',skill:'Nối sự vật với từ gợi tả phù hợp.'},
  {id:'kinh-lup',is:3,name:'Kính lúp từ ngữ',skill:'Thay từ còn nhạt bằng từ gợi tả hay và đúng nghĩa.'},
  {id:'tu-lay',is:3,name:'Nhà máy từ láy',skill:'Ghép tiếng thành từ láy, phân biệt với từ ghép.'},
@@ -29,11 +45,12 @@ const GAMES=[
  {id:'nhieu-nghia',is:3,name:'Một từ, nhiều nghĩa',skill:'Phân biệt nghĩa gốc, nghĩa chuyển của từ đa nghĩa; từ đồng âm (mở rộng).'},
  {id:'cap-tu',is:3,name:'Cặp từ đối đầu',skill:'Tìm từ đồng nghĩa, trái nghĩa và chọn từ đúng sắc thái.'},
  {id:'chinh-ta',is:3,name:'Thợ săn chính tả',skill:'Bắt lỗi l/n, s/x, tr/ch, dấu hỏi/ngã và viết hoa.'},
- {id:'doc-hieu',is:4,name:'Đọc hiểu nhanh',skill:'Đọc đoạn văn, đoạn thơ ngắn và trả lời câu hỏi như trong đề thi.'}
+ {id:'doc-hieu',is:4,name:'Đọc hiểu nhanh',skill:'Đọc đoạn văn, đoạn thơ ngắn và trả lời câu hỏi như trong đề thi.'},
+ {id:'bac-cau',is:5,name:'Bắc cầu vồng',nh:['mo','tim','thay','hieu','cam','ket'],skill:'Đi từ chân cầu Mở, qua 4 sắc cầu vồng, tới chân cầu Kết: thành đoạn văn cảm nhận hoàn chỉnh.'}
 ];
 const MIXED=(()=>{const by=ISLANDS.map((_,k)=>GAMES.filter(g=>g.is===k)),out=[];for(let r=0;out.length<GAMES.length;r++)by.forEach(a=>{if(a[r])out.push(a[r])});return out})();
 /* Số câu mỗi lượt chơi */
-const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2};
+const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5};
 const QUIZ_N=6;
 
 const $app=document.getElementById('app');
@@ -51,7 +68,7 @@ const triedSet=()=>new Set(G&&G.g&&isStudent()?((((xu&&xu.stats)||{}).tried||{})
 function pickNew(a,n,kf){const S=solvedSet(),T=triedSet(),sh=shuffle(a);return shuffle([...sh.filter(x=>!S.has(kf(x))&&!T.has(kf(x))),...sh.filter(x=>!S.has(kf(x))&&T.has(kf(x))),...sh.filter(x=>S.has(kf(x)))].slice(0,n))}
 const bank=id=>((window.BANK||{})[id]||[]);
 const size=id=>baseId(id)==='noi-doi'?bank(id).reduce((a,s)=>a+s.split(';').length,0):baseId(id)==='nhieu-nghia'?bank(id).reduce((a,s)=>a+(s.startsWith('P|')?1:s.split('|').length-2),0):bank(id).length;
-const unit=id=>(id=baseId(id))==='noi-doi'?'cặp':id==='thi-thu'?'đề':id==='xep-doan'?'đoạn':id==='doc-hieu'?'bài đọc':id==='cap-tu'?'lượt':'câu';
+const unit=id=>(id=baseId(id))==='noi-doi'?'cặp':id==='thi-thu'?'đề':id==='xep-doan'||id==='bac-cau'?'đoạn':id==='doc-hieu'?'bài đọc':id==='cap-tu'?'lượt':'câu';
 const rows=id=>bank(id).map(s=>s.split('|'));
 // mức Nâng cao: ngân hàng BANK['<trò>-nc'], dùng chung cách chơi với trò gốc
 let LV='';const qbank=id=>bank(id+LV),qrows=id=>qbank(id).map(s=>s.split('|'));
@@ -147,7 +164,7 @@ function rulesHtml(cls){
   const T=[['up','+20','Nộp bài lần đầu (mỗi đề)'],['up','+15','Mỗi sao mới của bài'],['up','+45','Bài đạt đủ 3 sao'],['fl','3 sao','Đủ hình thức và Cô Chấm AI 8–10 điểm'],['fl','2 sao','Cô Chấm AI 6–7,9 điểm (hoặc thiếu 1 yêu cầu)'],['fl','1 sao','Cô Chấm AI 5–5,9 điểm']];
   const F=[['gr','+15','Chơi mỗi ngày'],['gr','+100','Chơi đều 7 ngày liền'],['gr','+50','Làm gợi ý kiếm thêm xu (3 lần/ngày)'],['gr','+50','Mở hũ xu']];
   const g=(t,L)=>`<p class="rs">${t}</p><div class="rg">${L.map(([c,n,l])=>`<div class="rr ${c}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
-  return `<div class="rules${cls?' '+cls:''}"><p class="rt">${COIN}Cách kiếm xu đổi quà</p>${g('Mỗi câu, mỗi trò',R)}${g('Phòng thi thử (viết đoạn) · sao = mức thấp hơn giữa hình thức và điểm Cô Chấm AI; mỗi đề chỉ tính phần tăng so với lần trước',T)}<div class="rmul"><p>Nhân theo mức và theo đảo (cho các số ở hai phần trên)</p><span class="isl-tag lvt">Cơ bản ×1</span><span class="isl-tag lvt">Nâng cao ×2 · sai −4</span><span class="isl-tag lvt">Thử thách ×3 · sai −6</span></div><div class="rmul"><span class="isl-tag c4">Viết đoạn ×2</span><span class="isl-tag c0">Mở rộng câu ×1</span><span class="isl-tag c1">Câu ghép, Tu từ, Từ ngữ ×½</span><p class="fine" style="font-weight:600">Hệ số đảo chỉ nhân xu cộng, không nhân xu bị trừ.</p></div>${g('Thưởng cố định (không nhân hệ số)',F)}<p class="rjar">🔒 <b>Hũ xu mỗi ngày:</b> ngày nào chưa viết đoạn văn thì xu kiếm được vào hũ. Viết 1 đoạn ở Phòng thi thử để mở hũ và được thêm 50 xu. Hũ hôm nay và hôm qua giữ đủ; hũ cũ hơn còn 50%; quá 7 ngày thì mất.</p><p class="rgi">🏅 Mỗi huy hiệu có thưởng xu riêng (xem trang Huy hiệu). Đủ xu thì đổi quà ngay hoặc để dành; đổi quà sẽ trừ xu.</p></div>`;
+  return `<div class="rules${cls?' '+cls:''}"><p class="rt">${COIN}Cách kiếm xu đổi quà</p>${g('Mỗi câu, mỗi trò',R)}${g('Phòng thi thử (viết đoạn) · sao = mức thấp hơn giữa hình thức và điểm Cô Chấm AI; mỗi đề chỉ tính phần tăng so với lần trước',T)}<div class="rmul"><p>Nhân theo mức và theo đảo (cho các số ở hai phần trên)</p><span class="isl-tag lvt">Cơ bản ×1</span><span class="isl-tag lvt">Nâng cao ×2 · sai −4</span><span class="isl-tag lvt">Thử thách ×3 · sai −6</span></div><div class="rmul">${islMulTags()}<p class="fine" style="font-weight:600">Hệ số đảo chỉ nhân xu cộng, không nhân xu bị trừ.</p></div>${g('Thưởng cố định (không nhân hệ số)',F)}<p class="rjar">🔒 <b>Hũ xu mỗi ngày:</b> ngày nào chưa viết đoạn văn thì xu kiếm được vào hũ. Viết 1 đoạn ở Phòng thi thử để mở hũ và được thêm 50 xu. Hũ hôm nay và hôm qua giữ đủ; hũ cũ hơn còn 50%; quá 7 ngày thì mất.</p><p class="rgi">🏅 Mỗi huy hiệu có thưởng xu riêng (xem trang Huy hiệu). Đủ xu thì đổi quà ngay hoặc để dành; đổi quà sẽ trừ xu.</p></div>`;
 }
 function acct(){
   if(isStudent()){const L=badgeList(xu,essays);
@@ -165,24 +182,43 @@ function acct(){
 // sao dạng chữ: sao đã đạt tô vàng, sao chưa đạt mờ
 const starTxt=n=>`<span class="sy">${'★'.repeat(n||0)}</span><span class="se">${'☆'.repeat(3-(n||0))}</span>`;
 const lvSumTT=x=>{const sv=((x&&x.stats)||{}).solved||{};let got=0,n=0;L3G().forEach(g=>{if(g.base==='thi-thu')return;const m=bank(g.id).length;n+=m;got+=Math.min((sv[g.id]||[]).length,m)});return n?` · <b>Thử thách ${vn(got)}/${vn(n)} (${Math.round(got/n*100)}%)</b>`:''};
-function renderMap(){
+// địa chỉ trang riêng của từng đảo: #dao-<slug>
+const ISL_SLUG=['mo-rong-cau','cau-ghep','tu-tu','tu-ngu','viet-doan','cam-thu'];
+function renderMap(k){
   G=null;LV='';
   const NC=NCG(),L3=L3G(),total=[...GAMES,...NC,...L3].reduce((a,g)=>a+size(g.id),0),sv=((xu&&xu.stats)||{}).solved||{};
   const pct=id=>{const n=bank(id).length;return n&&isStudent()&&baseId(id)!=='thi-thu'?' · '+Math.round(Math.min(1,(sv[id]||[]).length/n)*100)+'%':''},st3=starTxt;
   // nút mức: tên + % (hoặc ✓ Xong), thanh tiến độ, dòng đã làm/tổng · Kỷ lục sao
   const lvBtn=(id,cls,name,u)=>{const n=bank(id).length,sz=size(id),tr=n&&isStudent()&&baseId(id)!=='thi-thu',f=tr?Math.min(1,(sv[id]||[]).length/n):0,p=Math.round(f*100),done=tr&&f>=1;
     return `<a class="lv ${cls}${done?' done':''}" href="#${id}" title="${name}${tr?': '+p+'%':''}"><b>${name}</b><span class="lvn">${done?'✓ ':''}${tr?Math.min(sz,Math.round(f*sz))+'/':''}${sz}${tr?'':' '+u}</span><span class="lvst">${st3(best[id])}</span>${tr?`<span class="lvtrack"><i class="${done?'g':''}" style="width:${p}%"></i></span>`:''}</a>`};
-  const card=g=>{const nc=NC.find(x=>x.base===g.id);if(!nc)return `<a class="island tinted c${g.is}" href="#${g.id}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><p>${g.skill}</p><span class="count">${size(g.id)} ${unit(g.id)}</span>${stars(best[g.id]||0)}</a>`;
-    return `<div class="island tinted c${g.is}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><p>${g.skill}</p><div class="lvs">${lvBtn(g.id,'b','Cơ bản',unit(g.id))}${lvBtn(nc.id,'n','Nâng cao',unit(g.id))}${(l3=>!l3?'':ttOpen(g.id)?lvBtn(l3.id,'l','Thử thách',unit(g.id)):`<a class="lv l lock" href="#${l3.id}" title="Làm đúng trên 85% câu Nâng cao để mở"><b>🔒 Thử thách</b><span class="lvn">${Math.round(ncPct(g.id)*100)}%/85%</span><span class="lvst"></span><span class="lvk">Mở khi Nâng cao đạt trên 85%</span></a>`)(L3.find(x=>x.base===g.id))}</div></div>`};
-  $app.innerHTML=`<section class="hero"><h1>Chọn một trò chơi để luyện câu văn</h1>
-  <p>Mỗi màu là một hòn đảo kỹ năng. Bé chơi trò nào trước cũng được: làm câu dài hơn, hay hơn, rồi viết thành đoạn văn hoàn chỉnh.</p></section>
-  ${acct()}
-  <div class="isl-legend">${ISLANDS.map((isl,k)=>`<span class="isl-tag c${k}">${islIco(k)}${isl.name}</span>`).join('')}</div>
-  <div class="islands">${MIXED.map(card).join('')}</div>
-  <p class="note">Ngân hàng có ${total} câu hỏi. Mỗi lượt chơi bốc ngẫu nhiên vài câu, nên mỗi lần chơi sẽ khác nhau.</p>`;
+  const card=g=>{const nc=NC.find(x=>x.base===g.id);if(!nc)return `<a class="island tinted c${g.is}" href="#${g.id}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}${NEW_IDS.has(g.id)?'<span class="new">Mới</span>':''}</h3>${nhs(g)}<p>${g.skill}</p><span class="count">${size(g.id)} ${unit(g.id)}</span>${stars(best[g.id]||0)}</a>`;
+    return `<div class="island tinted c${g.is}"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}${NEW_IDS.has(g.id)?'<span class="new">Mới</span>':''}</h3>${nhs(g)}<p>${g.skill}</p><div class="lvs">${lvBtn(g.id,'b','Cơ bản',unit(g.id))}${lvBtn(nc.id,'n','Nâng cao',unit(g.id))}${(l3=>!l3?'':ttOpen(g.id)?lvBtn(l3.id,'l','Thử thách',unit(g.id)):`<a class="lv l lock" href="#${l3.id}" title="Làm đúng trên 85% câu Nâng cao để mở"><b>🔒 Thử thách</b><span class="lvn">${Math.round(ncPct(g.id)*100)}%/85%</span><span class="lvst"></span><span class="lvk">Mở khi Nâng cao đạt trên 85%</span></a>`)(L3.find(x=>x.base===g.id))}</div></div>`};
+  // tiến độ một trò: % câu đã làm đúng trên cả 3 mức (chỉ học sinh), Phòng thi thử: số đề đã nộp
+  const ids=g=>[g.id,...['-nc','-tt'].map(x=>g.id+x).filter(id=>bank(id).length)];
+  const gPct=g=>{if(!isStudent())return 0;let got=0,n=0;ids(g).forEach(id=>{const m=bank(id).length;n+=m;got+=Math.min((sv[id]||[]).length,m)});return n?Math.round(got/n*100):0};
+  const gameRows=k=>{const all=[...GAMES.filter(g=>g.is===k),...SOON.filter(s=>s.is===k)],ord=ISL_ORDER[k];if(ord)all.sort((a,b)=>ord.indexOf(a.name)-ord.indexOf(b.name));return all};
+  if(k==null){
+    const isle=(isl,k)=>{const rows=gameRows(k),live=rows.filter(g=>g.id),soon=rows.length-live.length,S=live.reduce((a,g)=>a+(best[g.id]||0),0),pc=live.filter(g=>g.id!=='thi-thu'),P=pc.length?Math.round(pc.reduce((a,g)=>a+gPct(g),0)/pc.length):0;
+      const row=g=>!g.id?`<li class="soon"><span class="gn">${g.name}</span><span class="sc">Sắp có</span></li>`
+        :`<li><span class="gn">${g.name}${NEW_IDS.has(g.id)?' <em>Mới</em>':''}</span><span class="gs">${starTxt(best[g.id]||0)}</span>${g.id==='thi-thu'?`<span class="gp2">${new Set((essays||[]).map(e=>e.de)).size} đề đã nộp</span>`:`<span class="gbar"><i style="width:${gPct(g)}%"></i></span><span class="gp">${gPct(g)}%</span>`}</li>`;
+      return `<a class="isle c${k}" href="#dao-${ISL_SLUG[k]}"><div class="ih">${islIco(k,'isl-big')}<div class="ib"><h3>${isl.name}</h3><p>${isl.blurb}</p><div class="im"><span class="chip">${live.length} trò${soon?` · ${soon} sắp có`:''}</span><span class="chip">★ ${S}/${live.length*3}</span>${isStudent()?`<span class="chip">Đã làm ${P}%</span>`:''}</div></div></div><ul class="glist">${rows.map(row).join('')}</ul><span class="go">Vào đảo →</span></a>`};
+    $app.innerHTML=`<section class="hero"><h1>Chọn một hòn đảo để luyện câu văn</h1>
+    <p>Mỗi đảo là một kỹ năng. Vào đảo để chơi các trò của đảo đó.</p></section>
+    ${acct()}
+    <div class="isles">${ISLANDS.map(isle).join('')}</div>
+    <p class="note">Ngân hàng có ${total} câu hỏi. Mỗi lượt chơi bốc ngẫu nhiên vài câu, nên mỗi lần chơi sẽ khác nhau.</p>`;
+    return;
+  }
+  // trang riêng của một đảo
+  const isl=ISLANDS[k],rows=gameRows(k),live=rows.filter(g=>g.id),soon=rows.length-live.length,S=live.reduce((a,g)=>a+(best[g.id]||0),0),pc=live.filter(g=>g.id!=='thi-thu'),P=pc.length?Math.round(pc.reduce((a,g)=>a+gPct(g),0)/pc.length):0;
+  const soonCard=s=>`<div class="island tinted c${k} soon" aria-disabled="true"><span class="card-isl">${isl.name}</span><h3>${s.name}</h3>${nhs(s)}<p>${s.skill}</p><span class="soon-tag">Sắp có</span></div>`;
+  $app.innerHTML=`<div class="bar"><a class="back" href="#">← Các đảo</a><div class="gtitle"><span class="isl-tag c${k}">Đảo ${k+1}</span>${isl.name}</div><div class="prog">${live.length} trò${soon?` · ${soon} sắp có`:''}</div></div>
+  <div class="isl-hero c${k}">${islIco(k,'isl-big')}<div><p>${isl.blurb}</p>${k===5?`<div class="nhs">Luyện đủ khung: ${['mo','tim','thay','hieu','cam','ket'].map(nhTag).join('')}</div>`:''}${isStudent()?`<div class="itrack"><i style="width:${P}%"></i></div><span class="ipct">★ ${S}/${live.length*3} · Đã làm ${P}% câu hỏi</span>`:`<span class="ipct">★ ${S}/${live.length*3}</span>`}</div></div>
+  <nav class="isl-nav" aria-label="Các đảo">${ISLANDS.map((x,j)=>`<a class="isl-tag c${j}${j===k?' on':''}" href="#dao-${ISL_SLUG[j]}"${j===k?' aria-current="page"':''}>${shortIsl(j)}</a>`).join('')}</nav>
+  <div class="islands">${rows.map(g=>g.id?card(g):soonCard(g)).join('')}</div>`;
 }
 const streakHtml=()=>G&&G.streak>=2?`${FLAME}Chuỗi ${G.streak}`:'';
-function bar(g,prog){return `<div class="bar"><a class="back" href="#">← Bản đồ</a><div class="gtitle"><span class="isl-tag c${g.is}">${ISLANDS[g.is].name}</span>${g.name}${g.nc?'<span class="nc-tag">Nâng cao</span>':g.l3?'<span class="nc-tag l3">Thử thách</span>':''}</div><span class="streak" id="streak" aria-live="polite">${streakHtml()}</span>${prog?`<div class="prog">${prog}</div>`:''}</div>`}
+function bar(g,prog){return `<div class="bar"><a class="back" href="#dao-${ISL_SLUG[g.is]}">← ${ISLANDS[g.is].name}</a><div class="gtitle"><span class="isl-tag c${g.is}">${ISLANDS[g.is].name}</span>${g.name}${g.nc?'<span class="nc-tag">Nâng cao</span>':g.l3?'<span class="nc-tag l3">Thử thách</span>':''}</div><span class="streak" id="streak" aria-live="polite">${streakHtml()}</span>${prog?`<div class="prog">${prog}</div>`:''}</div>`}
 function msgHtml(m){if(!m)return '';const t={ok:'Đúng rồi!',bad:'Chưa đúng.',weak:'Gần đúng.',info:'Gợi ý:'}[m.k];return `<div class="msg ${m.k}" role="status"><b>${t}</b><span>${m.t}</span></div>`}
 const nextBtn=(last,a,b)=>`<div class="actions"><button class="primary" data-act="next">${last?'Xem kết quả':a}</button></div>`;
 
@@ -216,8 +252,13 @@ function toast(n,label,cls){
   while(box.children.length>=2)box.firstChild.remove();
   const el=document.createElement('div');el.className='toast '+(cls||(n>0?'up':n<0?'down':'zero'));const J=jarOn()?' vào hũ 🔒':'';el.textContent=cls==='badge'?label+' · +'+n+' xu'+J:(n>0?'+'+n+' xu'+J+' · ':n<0?n+' xu · ':'')+label;if(J&&n>0&&cls!=='badge')el.className='toast jarT';box.appendChild(el);setTimeout(()=>el.remove(),2300);
 }
-// hệ số xu theo đảo (phương án A, 25/11/2026): Mở rộng câu ×1; Câu ghép, Tu từ, Từ ngữ ×½; Viết đoạn ×2
-const ISL_MUL=[1,0.5,0.5,0.5,2];
+// hệ số xu theo đảo (phương án A, 25/11/2026): Mở rộng câu ×1; Câu ghép, Tu từ, Từ ngữ ×½; Viết đoạn ×2; Cảm thụ ×1,5 (01/12/2026)
+const ISL_MUL=[1,0.5,0.5,0.5,2,1.5];
+// chữ hệ số đảo, nhóm theo hệ số từ cao xuống thấp: "Viết đoạn ×2, Cảm thụ ×1,5, Mở rộng câu ×1, Câu ghép, Tu từ, Từ ngữ ×½"
+const mulTxt=m=>m===0.5?'×½':'×'+String(m).replace('.',',');
+const islMulGroups=()=>[...new Set(ISL_MUL)].sort((a,b)=>b-a).map(m=>({m,ks:ISLANDS.map((_,k)=>k).filter(k=>ISL_MUL[k]===m)}));
+const islMulTxt=()=>islMulGroups().map(({m,ks})=>ks.map(shortIsl).join(', ')+' '+mulTxt(m)).join(', ');
+const islMulTags=()=>islMulGroups().map(({m,ks})=>ks.map(k=>`<span class="isl-tag c${k}">${shortIsl(k)} ${mulTxt(m)}</span>`).join('')).join('');
 const gameIsl=id=>{const g=GAMES.find(x=>x.id===baseId(id));return g?g.is:0};
 function xuAdd(n,label,quiet){if(!G||isStaff())return;if(G.g)n*=lvMul(G.g);if(n>0&&G.g)n=Math.floor(n*(ISL_MUL[G.g.is]??1));  /* hệ số xu theo đảo (chỉ áp cho xu cộng) */  /* mức Nâng cao: xu thưởng và xu trừ đều gấp đôi */G.xu+=n;G.xuLines.push([label,n]);if(!quiet)toast(n,label);renderTotal()}
 function xuJudge(prev){
@@ -249,13 +290,13 @@ function renderEnd(){
   const gain=Math.max(0,st-Math.max(best[G.g.id]||0,(((xu&&xu.stats&&xu.stats.starPaid)||{})[G.g.id])||0));
   if(gain&&!isStaff())xuAdd(gain*XU.star,`Thêm ${gain} sao mới (kỷ lục ${st} sao)`,true);
   G.ended=true;const lines=groupLines(G.xuLines),delta=G.xu,gid=G.g.id;
-  const lst=G.g.l3?L3G():G.g.nc?NCG():GAMES,idx=lst.findIndex(x=>x.id===G.g.id),nx=lst[idx+1];
+  const lst=(G.g.l3?L3G():G.g.nc?NCG():GAMES).filter(x=>x.is===G.g.is),idx=lst.findIndex(x=>x.id===G.g.id),nx=lst[idx+1];
   $app.innerHTML=bar(G.g)+`<div class="board end">
     <div class="stamp"><span><span class="big">${st}</span>sao</span></div>${stars(st,true)}
     <h2>Hoàn thành “${G.g.name}”!</h2>
     <p>Bé làm đúng ngay lần đầu ${G.correct}/${G.total} lần (lượt này ${rst} sao).${isStudent()&&baseId(G.g.id)!=='thi-thu'?` Sao của trò tính theo số câu đã làm đúng: ${Math.round(Math.min(1,new Set([...((((xu&&xu.stats)||{}).solved||{})[G.g.id]||[]),...solvedKeys()]).size/Math.max(1,bank(G.g.id).length))*100)}% (★ 10% · ★★ 40% · ★★★ 70% và có lượt đúng hết).`:st<3?' Chơi lại để lấy đủ 3 sao nhé.':''}</p>
     ${isStaff()?'':`<div class="xu-sum" id="xusum">${xuSumHtml(lines,delta,null)}</div>`}
-    <div class="actions" style="justify-content:center"><button class="ghost" data-act="again">Chơi lượt mới</button>${nx?`<a class="primary" href="#${nx.id}">Chơi tiếp: ${nx.name}</a>`:'<a class="primary" href="#">Về bản đồ</a>'}</div></div>`;
+    <div class="actions" style="justify-content:center"><button class="ghost" data-act="again">Chơi lượt mới</button>${nx?`<a class="primary" href="#${nx.id}">Chơi tiếp: ${nx.name}</a>`:`<a class="primary" href="#dao-${ISL_SLUG[G.g.is]}">Về ${ISLANDS[G.g.is].name}</a>`}</div></div>`;
   const g0=G;saveRound(gid,st).then(r=>{const el=document.getElementById('xusum');if(el)el.innerHTML=xuSumHtml(lines,delta,r);if(G===g0)G.endHtml=$app.innerHTML});
 }
 
@@ -520,6 +561,119 @@ BUILD['xep-doan']=()=>{
     else{G.placed.push(want);G.total++;G.miss=false;G.shake=j;G.msg={k:'bad',t:`${want===0?'Câu này chưa phải câu mở đầu.':'Câu này chưa phải câu tiếp theo.'} Câu đúng ở vị trí này: “${X.s[want]}”`}}
     render()};
   G.onNext=()=>{G.i++;init();G.msg=null};
+};
+
+/* ---------- Bắc cầu vồng (Đảo Cảm thụ) ----------
+   Khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết. Cơ bản: Mở và Kết đặt sẵn, con ghép 4 nhịp giữa (có gợi ý trong ô).
+   Nâng cao: con ghép cả 6 nhịp, không có gợi ý, mỗi nhịp 2 mảnh bẫy. Mỗi nhịp kiểm tra ngay như Xếp đoạn văn:
+   chọn sai thì máy đặt mảnh đúng ("Cô sửa giúp") và giải thích. Một đoạn = 1 câu khi tính xu. */
+const CV_GEN={
+  mo:['Hôm nay cô giao bài, em phải viết về hai câu thơ này.','Câu mở cần giới thiệu hai câu thơ và ấn tượng chung của em, không kể chuyện làm bài.'],
+  tim:['Hai câu thơ có rất nhiều từ ngữ và hình ảnh.','Nhịp Tìm phải gọi đúng tên biện pháp hoặc chỉ ra từ ngữ đặc sắc, không nói chung chung.'],
+  thay:['Em không tưởng tượng ra được hình ảnh nào cả.','Nhịp Thấy phải tả lại hình ảnh hiện ra trong đầu em khi đọc thơ.'],
+  hieu:['Hai câu thơ rất hay và em rất thích hai câu thơ này.','Đây là lời khen chung chung. Nhịp Hiểu phải nói tác giả muốn gửi gắm điều gì.'],
+  cam:['Đọc xong, em xúc động đến mức khóc mãi không thôi.','Cảm xúc quá đà, nghe không thật. Nhịp Cảm cần cảm xúc vừa phải và có lý do.'],
+  ket:['Tóm lại, hai câu thơ có biện pháp tu từ.','Câu kết không chỉ nhắc lại nhịp Tìm, mà khẳng định giá trị câu thơ và nói điều em mong muốn.']};
+const CV_HINT={mo:'Giới thiệu hai câu thơ và ấn tượng chung',tim:'Tác giả dùng biện pháp gì, từ ngữ nào hay?',thay:'Em tưởng tượng thấy hình ảnh gì?',hieu:'Tác giả muốn nói điều gì, gửi tình cảm gì?',cam:'Em cảm thấy thế nào, vì sao?',ket:'Khẳng định lại, em mong muốn hay hứa điều gì?'};
+const CV_OK={mo:'Câu mở giới thiệu câu thơ và ấn tượng chung.',tim:'Nhịp Tìm gọi đúng biện pháp, từ ngữ đặc sắc.',thay:'Nhịp Thấy nói hình ảnh hiện ra trong đầu em.',hieu:'Nhịp Hiểu nói điều tác giả muốn gửi gắm.',cam:'Nhịp Cảm nói cảm xúc thật của em, có lý do.',ket:'Câu kết khẳng định lại và nói điều em mong muốn.'};
+const CV_ALL=['mo','tim','thay','hieu','cam','ket'];
+BUILD['bac-cau']=()=>{
+  const nc=!!G.g.nc,steps=nc?CV_ALL:['tim','thay','hieu','cam'];
+  G.paras=pickK(qrows('bac-cau'),PER['bac-cau']).map(([poem,by,...f])=>{const X={poem,by,traps:{}};CV_ALL.forEach((k,j)=>X[k]=f[j]);
+    (f[6]||'').split('^').filter(Boolean).forEach(t=>{const [k,s,w]=t.split('~');(X.traps[k]=X.traps[k]||[]).push({t:s,why:w})});return X});
+  G.n=G.paras.length;
+  // mảnh cho nhịp đang chờ: mảnh đúng + bẫy (Cơ bản 1, Nâng cao 2) + mảnh đúng của nhịp khác chưa đặt, tối đa 4 mảnh
+  const opts=()=>{const X=G.paras[G.i],s=steps[G.k],own=X.traps[s]||[],gen={t:CV_GEN[s][0],why:CV_GEN[s][1]};
+    const traps=(nc?[...own,gen]:[own[0]||gen]).slice(0,2).map(o=>({t:o.t,why:o.why,kind:'trap'}));
+    const others=shuffle(steps.slice(G.k+1)).map(k=>({t:X[k],kind:'step',step:k}));
+    const list=[{t:X[s],kind:'ok'},...traps,...others].slice(0,4);
+    if(list.length<3&&!traps.some(o=>o.t===gen.t))list.push({t:gen.t,why:gen.why,kind:'trap'});
+    G.opts=shuffle(list)};
+  const init=()=>{G.k=0;G.res={};G.miss=false;if(G.i<G.n)opts()};init();
+  const plank=(X,s,j)=>{const r=G.res[s],now=G.k===j&&!r,txt=r?`<div class="txt">${esc(X[s])}</div>`:!nc?`<div class="phint">${CV_HINT[s]}</div>`:'';
+    return `<div class="plank k-${s}${r==='ok'?' done':r?' fix':''}${now?' now':''}"><div class="lb"><i>${j+1-(nc?1:0)}</i>${NHIP[s]}</div>${r&&r!=='ok'?'<span class="fixtag">Cô sửa giúp</span>':''}${txt}</div>`};
+  const end=(X,s)=>{const pre=!nc,r=pre?'ok':G.res[s],j=steps.indexOf(s),now=!pre&&G.k===j&&!r;
+    return `<div class="endrow k-mk${r==='ok'?' done':r?' fix':''}${now?' now':''}"><div class="lb">${NHIP[s]} · chân cầu</div>${r?`<div class="txt">${esc(X[s])}</div>`:''}${pre?'<span class="pre">Đặt sẵn</span>':r&&r!=='ok'?'<span class="fixtag">Cô sửa giúp</span>':''}</div>`};
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const X=G.paras[G.i],done=G.k>=steps.length,mid=['tim','thay','hieu','cam'];
+    const poem=X.poem.split('/').map(esc).join('<br>');
+    const opt=done?'':`<p class="ask">Chạm vào mảnh ghép đúng cho nhịp <b>${NHIP[steps[G.k]]}</b>.</p><div class="opts col">${G.opts.map((o,j)=>`<button class="opt" data-act="x" data-j="${j}">${esc(o.t)}</button>`).join('')}</div>`;
+    const para=done?`<p class="ask">Cây cầu vồng đã bắc xong. Bé đọc to cả đoạn văn nhé:</p><div class="para">${CV_ALL.map(k=>`<mark class="k-${k==='mo'||k==='ket'?'mk':k}">${esc(X[k])}</mark>`).join(' ')}</div>
+      <div class="khung">Nhớ khung: ${CV_ALL.map(nhTag).join('→')}</div>`:'';
+    $app.innerHTML=bar(G.g,`Đoạn ${G.i+1}/${G.n}`)+`<div class="board">
+      <div class="sentence"><div class="poem">${poem}<div class="by">${esc(X.by)}</div><div class="q">Viết đoạn văn ngắn nêu cảm nhận của em về hai câu thơ.</div></div></div>
+      <div class="khung">Khung cảm thụ: ${CV_ALL.map(nhTag).join('→')}</div>
+      ${end(X,'mo')}<div class="bridge">${mid.map(s=>plank(X,s,steps.indexOf(s))).join('')}</div>${end(X,'ket')}
+      ${done?msgHtml(G.msg)+para:opt+msgHtml(G.msg)}
+      ${done?nextBtn(G.i+1>=G.n,'Đoạn tiếp theo'):''}</div>`;
+    G.shake=null;
+  };
+  G.onAct=d=>{const X=G.paras[G.i],s=steps[G.k],o=G.opts[+d.j];if(!o)return;G.total++;
+    if(o.kind==='ok'){G.res[s]='ok';G.correct++;const last=G.k+1>=steps.length;G.msg={k:'ok',t:CV_OK[s]+(last?' Cây cầu vồng đã bắc xong!':` Giờ tới nhịp ${NHIP[steps[G.k+1]]}.`)}}
+    else{G.res[s]='fix';
+      const why=o.kind==='step'?`Mảnh này thuộc nhịp ${NHIP[o.step]}, chưa phải nhịp ${NHIP[s]}.`:o.why;
+      G.msg={k:'bad',t:`${esc(why)} Cô đặt mảnh đúng: “${esc(X[s])}”`}}
+    G.k++;if(G.k<steps.length)opts();render()};
+  G.onNext=()=>{G.i++;init();G.msg=null};
+};
+
+/* ---------- Hang tiếng vọng (Đảo Tu từ: điệp từ, điệp ngữ) ----------
+   T: bước 1 chạm vào từ ngữ được lặp lại, bước 2 chọn tác dụng. L: điệp ngữ hay lỗi lặp từ. D: điền một từ vào mọi chỗ trống. */
+const DN_GEN=[['Làm cho câu dài hơn, đủ chữ.','Điệp từ, điệp ngữ không dùng để kéo dài câu mà để nhấn mạnh.'],['Vì người viết quên nên nhắc lại.','Đây là lặp lại có chủ ý, để nhấn mạnh ý hoặc cảm xúc.']];
+const dnNorm=w=>w.toLowerCase().replace(/[.,!?;:“”"()…]/g,'');
+// tách câu thành từng tiếng, đánh dấu các tiếng thuộc từ ngữ được lặp
+function dnToks(text,phrase){const ph=phrase.toLowerCase().split(' '),out=[];
+  text.split('/').forEach((line,li)=>{if(li)out.push({br:true});line.split(/\s+/).filter(Boolean).forEach(w=>out.push({w,n:dnNorm(w)}))});
+  const T=out.filter(t=>!t.br);for(let k=0;k+ph.length<=T.length;k++)if(ph.every((w,j)=>T[k+j].n===w))for(let j=0;j<ph.length;j++)T[k+j].hit=true;
+  return out}
+// tô cả cụm lặp trong một khung (các tiếng liền nhau gộp lại)
+function dnMark(text,phrase,cls){let out='',open=false;
+  dnToks(text,phrase).forEach(t=>{if(t.br){if(open){out+='</span>';open=false}out+='<br>';return}
+    if(t.hit&&!open){out+=(out&&!out.endsWith('<br>')?' ':'')+`<span class="${cls}">`;open=true}else if(!t.hit&&open){out+='</span> ';open=false}else if(out&&!out.endsWith('<br>')&&!out.endsWith('">'))out+=' ';
+    out+=esc(t.w)});
+  return out+(open?'</span>':'')}
+BUILD['diep-ngu']=()=>{
+  G.qsx=pickK(qrows('diep-ngu'),PER['diep-ngu']);G.n=G.qsx.length;
+  const init=()=>{G.ph=0;G.tried=[];G.miss=false;G.done=false;G.info=null;
+    const R=G.qsx[G.i];if(!R)return;
+    if(R[0]==='T'){const own=(R[6]||'').split('^').filter(Boolean).map(x=>x.split('~'));const pool=[...own,...shuffle(DN_GEN)].slice(0,2);
+      G.opts=shuffle([{t:R[5],ok:true},...pool.map(([t,why])=>({t,why}))])}
+    else if(R[0]==='D'){G.opts=shuffle([{t:R[2],ok:true},...R[3].split('^').map(x=>{const [t,why]=x.split('~');return {t,why}})])}
+    else G.opts=[{t:'🔊 Điệp từ, điệp ngữ: nhấn mạnh',v:'d'},{t:'✂️ Lặp từ thừa: cần sửa',v:'l'}]};
+  init();
+  const optBtns=()=>`<div class="opts ${G.qsx[G.i][0]==='L'?'two':'col'}">${G.opts.map((o,j)=>`<button class="opt${G.tried.includes(j)?' miss':''}" data-act="x" data-j="${j}"${G.tried.includes(j)?' disabled':''}>${esc(o.t)}</button>`).join('')}</div>`;
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const R=G.qsx[G.i],k=R[0];let body='';
+    if(k==='T'){const kind=R[4]==='tu'?'điệp từ':'điệp ngữ';
+      const words=G.ph===0?dnToks(R[1],R[3]).map((t,j)=>t.br?'<br>':`<button class="chunk${G.tried.includes('w'+j)?' miss':''}" data-act="x" data-w="${j}">${esc(t.w)}</button>`).join(' ').replace(/ <br> /g,'<br>'):dnMark(R[1],R[3],'echo');
+      body=`<div class="steps2"><span class="st ${G.ph>0?'ok':'now'}">1 · Nghe tiếng vọng${G.ph>0?' ✓':''}</span><span class="st ${G.done?'ok':G.ph===1?'now':''}">2 · Vì sao lặp lại?${G.done?' ✓':''}</span></div>
+        ${G.ph===0?'<p class="ask">Chạm vào từ ngữ được <b>lặp lại</b> để nhấn mạnh.</p>':''}
+        <div class="sentence poem">${words}<div class="by">${esc(R[2])}</div></div>
+        ${G.ph===0?msgHtml(G.msg):`${G.info?msgHtml(G.info):''}<p class="ask">${cap(kind)} “${esc(R[3])}” giúp nhấn mạnh điều gì?</p>${G.done?`<div class="opts col"><span class="pt good">${esc(R[5])}</span></div>`:optBtns()}${G.msg&&!G.msg.s1?msgHtml(G.msg):''}`}`}
+    else if(k==='L'){
+      body=`<p class="ask">Câu này lặp từ để <b>nhấn mạnh</b> (điệp từ, điệp ngữ) hay lặp từ <b>thừa</b> cần sửa?</p>
+        <div class="sentence">${dnMark(R[1],R[3],'rep')}</div>${G.done?'':optBtns()}${msgHtml(G.msg)}${G.done?`<div class="fine-cmp">${esc(R[5])}</div>`:''}`}
+    else{const P=R[1].split('___'),w=R[2];
+      // chữ điền viết hoa khi đứng đầu câu, viết thường khi ở giữa câu
+      const fill=P.map((p,i)=>esc(p)+(i<P.length-1?(G.done?`<span class="echo">${esc(/(^|[.!?]\s*)$/.test(p)?cap(w):lc(w))}</span>`:'<span class="blank">?</span>'):'')).join('');
+      body=`<p class="ask">Chọn <b>một từ</b> điền vào tất cả chỗ trống để câu hay hơn (tạo điệp từ).</p>
+        <div class="sentence">${fill}</div>${G.done?'':optBtns()}${msgHtml(G.msg)}`}
+    $app.innerHTML=bar(G.g,`Câu ${G.i+1}/${G.n}`)+`<div class="board">${body}${G.done?nextBtn(G.i+1>=G.n,'Câu tiếp theo'):''}</div>`;
+  };
+  G.onAct=d=>{const R=G.qsx[G.i],k=R[0];
+    if(k==='T'&&G.ph===0){const T=dnToks(R[1],R[3]),t=T[+d.w];if(!t||t.br)return;
+      if(t.hit){G.ph=1;G.msg=null;G.info={k:'ok',t:`${R[4]==='tu'?'Từ':'Cụm từ'} “${esc(R[3])}” được lặp lại: đó là <b>${R[4]==='tu'?'điệp từ':'điệp ngữ'}</b>.`};G.msg={k:'ok',t:'',s1:true}}  // s1: tin nhắn tính xu của bước 1, không hiện (đã có dòng G.info)
+      else if(T.filter(x=>x.n===t.n).length>1){G.msg={k:'info',t:`Từ “${esc(t.w)}” có lặp lại, nhưng chưa phải từ ngữ tác giả muốn nhấn mạnh. Tìm từ ngữ được lặp lại nhiều, ở các vế giống nhau.`}}
+      else{G.miss=true;G.tried.push('w'+d.w);G.msg={k:'bad',t:`Từ “${esc(t.w)}” chỉ xuất hiện một lần. Hãy tìm từ ngữ xuất hiện nhiều lần.`}}
+      return render()}
+    const j=+d.j,o=G.opts[j];if(!o||G.done)return;
+    if(k==='L'){const ok=o.v===R[2];if(!ok)G.miss=true;G.done=true;G.msg={k:ok?'ok':'bad',t:(ok?'':`Đây là ${R[2]==='d'?'điệp từ, điệp ngữ dùng đúng':'lỗi lặp từ thừa'}. `)+esc(R[4])};return render()}
+    if(o.ok){G.done=true;G.msg={k:'ok',t:k==='D'?esc(R[4]):'Tác dụng đúng rồi. Bé đọc to câu văn để nghe “tiếng vọng” nhé.'}}
+    else{G.miss=true;G.tried.push(j);G.msg={k:'bad',t:esc(o.why)}}
+    render()};
+  G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
 };
 
 /* ---------- Phòng thi thử ---------- */
@@ -983,14 +1137,15 @@ async function saveGifts(f){
   catch(e){msg.textContent=e.message}
 }
 /* ---------- Huy hiệu ---------- */
-// ---------- Bộ icon: 5 đảo, 5 bậc huy hiệu đảo, Vua Đảo Câu Văn (quần đảo), Huyền thoại (sao có cánh)
-const ISL_BG=['#E6F1FB','#EAF3DE','#EEEDFE','#FAEEDA','#FBEAF0'],ISL_DK=['#185FA5','#3B6D11','#534AB7','#854F0B','#993556'];
+// ---------- Bộ icon: 6 đảo, 5 bậc huy hiệu đảo, Vua Đảo Câu Văn (quần đảo), Huyền thoại (sao có cánh)
+const ISL_BG=['#E6F1FB','#EAF3DE','#EEEDFE','#FAEEDA','#FBEAF0','#DBF2F0'],ISL_DK=['#185FA5','#3B6D11','#534AB7','#854F0B','#993556','#0E5F5C'];
 const ISL_ART=[
  '<rect x="13" y="18" width="14" height="6" rx="3" fill="#0C447C"/><rect x="13" y="29" width="24" height="6" rx="3" fill="#185FA5"/><rect x="13" y="40" width="34" height="6" rx="3" fill="#378ADD"/><path d="M43 20 L51 20 M47 16 L51 20 L47 24" stroke="#0C447C" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
  '<rect x="9" y="24" width="26" height="16" rx="8" fill="none" stroke="#3B6D11" stroke-width="5"/><rect x="29" y="24" width="26" height="16" rx="8" fill="none" stroke="#639922" stroke-width="5"/>',
  '<path d="M16 50 L38 28" stroke="#3C3489" stroke-width="6" stroke-linecap="round"/><path d="M38 28 L41 25" stroke="#EF9F27" stroke-width="6" stroke-linecap="round"/><path d="M45 10 L47.5 16.5 L54 19 L47.5 21.5 L45 28 L42.5 21.5 L36 19 L42.5 16.5 Z" fill="#EF9F27"/><circle cx="24" cy="18" r="2.5" fill="#7F77DD"/><circle cx="52" cy="38" r="2" fill="#7F77DD"/>',
  '<path d="M32 20 C26 15 17 15 11 17 L11 47 C17 45 26 45 32 50 Z" fill="#FAC775"/><path d="M32 20 C38 15 47 15 53 17 L53 47 C47 45 38 45 32 50 Z" fill="#EF9F27"/><path d="M32 20 L32 50" stroke="#854F0B" stroke-width="2"/><text x="21" y="38" font-size="11" font-weight="700" fill="#633806" text-anchor="middle" font-family="sans-serif">Aa</text>',
- '<rect x="12" y="12" width="30" height="40" rx="4" fill="#F4C0D1"/><path d="M18 22 H36 M18 29 H36 M18 36 H30" stroke="#993556" stroke-width="2.5" stroke-linecap="round"/><path d="M50 22 L34 46 L31 52 L37 48 L53 24 Z" fill="#D4537E"/><path d="M50 22 L53 24" stroke="#72243E" stroke-width="3"/>'];
+ '<rect x="12" y="12" width="30" height="40" rx="4" fill="#F4C0D1"/><path d="M18 22 H36 M18 29 H36 M18 36 H30" stroke="#993556" stroke-width="2.5" stroke-linecap="round"/><path d="M50 22 L34 46 L31 52 L37 48 L53 24 Z" fill="#D4537E"/><path d="M50 22 L53 24" stroke="#72243E" stroke-width="3"/>',
+ '<path d="M32 24 C26 19 17 19 11 21 L11 49 C17 47 26 47 32 52 Z" fill="#9FE1DA"/><path d="M32 24 C38 19 47 19 53 21 L53 49 C47 47 38 47 32 52 Z" fill="#3FB8AE"/><path d="M32 24 L32 52" stroke="#0E5F5C" stroke-width="2"/><path d="M32 17 C29 12 23 13 23 18 C23 21 27 24 32 28 C37 24 41 21 41 18 C41 13 35 12 32 17 Z" fill="#E24B4A"/>'];
 const TIER_ART={
  'isl-1':'<path d="M14 36 C14 24 50 24 50 36 Z" fill="#F1EFE8"/><rect x="12" y="36" width="40" height="6" rx="3" fill="#185FA5"/><path d="M20 30 H44" stroke="#378ADD" stroke-width="3"/><path d="M38 42 L44 52 M42 42 L50 50" stroke="#85B7EB" stroke-width="3" stroke-linecap="round"/>',
  'isl-3':'<circle cx="32" cy="32" r="18" fill="#F1EFE8" stroke="#BA7517" stroke-width="3"/><path d="M32 16 L37 32 L32 48 L27 32 Z" fill="#E24B4A"/><path d="M32 32 L37 32 L32 48 L27 32 Z" fill="#888780"/><circle cx="32" cy="32" r="2.5" fill="#2C2C2A"/>',
@@ -1001,7 +1156,7 @@ const TIER_ART={
  'lisl-3':'<path d="M4 50 C12 44 18 54 26 48 C34 42 40 54 48 48 C54 44 58 48 60 50 L60 60 L4 60 Z" fill="#185FA5"/><path d="M16 50 C14 36 22 26 32 22 C38 20 44 22 46 16" stroke="#1D9E75" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M42 18 C44 10 54 10 56 16 C57 20 53 22 48 21 Z" fill="#1D9E75"/><path d="M48 21 L58 24 L50 25 Z" fill="#FAC775"/><circle cx="51" cy="15" r="2" fill="#FAC775"/><path d="M22 30 L16 26 M26 26 L22 20 M30 23 L28 17" stroke="#5DCAA5" stroke-width="3" stroke-linecap="round"/>',
  'lisl-2':'<path d="M6 50 C14 44 18 54 26 48 C34 42 38 54 46 48 C52 44 56 48 58 50 L58 58 L6 58 Z" fill="#378ADD"/><path d="M32 50 V18" stroke="#FAC775" stroke-width="4" stroke-linecap="round"/><path d="M20 12 V22 C20 28 44 28 44 22 V12 M32 10 V22" stroke="#FAC775" stroke-width="4" fill="none" stroke-linecap="round"/>',
  'nisl-2':'<path d="M10 38 C14 22 50 22 54 38 Z" fill="#2C2C2A"/><rect x="10" y="38" width="44" height="6" rx="3" fill="#2C2C2A"/><path d="M12 40 H52" stroke="#FAC775" stroke-width="2"/><path d="M32 24 L34 29 L39 29 L35 32 L36.5 37 L32 34 L27.5 37 L29 32 L25 29 L30 29 Z" fill="#FAC775"/>',
- king:'<circle cx="32" cy="32" r="22" fill="none" stroke="#85B7EB" stroke-width="1.5" stroke-dasharray="3 3"/><ellipse cx="32" cy="11" rx="7" ry="4" fill="#378ADD"/><ellipse cx="52" cy="25" rx="7" ry="4" fill="#639922"/><ellipse cx="45" cy="49" rx="7" ry="4" fill="#7F77DD"/><ellipse cx="19" cy="49" rx="7" ry="4" fill="#EF9F27"/><ellipse cx="12" cy="25" rx="7" ry="4" fill="#D4537E"/><path d="M32 20 L35.5 28.5 L44.5 28.5 L37.5 34 L40 43 L32 37.5 L24 43 L26.5 34 L19.5 28.5 L28.5 28.5 Z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5" stroke-linejoin="round"/>',
+ king:'<circle cx="32" cy="32" r="22" fill="none" stroke="#85B7EB" stroke-width="1.5" stroke-dasharray="3 3"/><ellipse cx="32" cy="10" rx="6.5" ry="3.8" fill="#378ADD"/><ellipse cx="51" cy="21" rx="6.5" ry="3.8" fill="#639922"/><ellipse cx="51" cy="43" rx="6.5" ry="3.8" fill="#7F77DD"/><ellipse cx="32" cy="54" rx="6.5" ry="3.8" fill="#EF9F27"/><ellipse cx="13" cy="43" rx="6.5" ry="3.8" fill="#D4537E"/><ellipse cx="13" cy="21" rx="6.5" ry="3.8" fill="#3FB8AE"/><path d="M32 20 L35.5 28.5 L44.5 28.5 L37.5 34 L40 43 L32 37.5 L24 43 L26.5 34 L19.5 28.5 L28.5 28.5 Z" fill="#FAC775" stroke="#EF9F27" stroke-width="1.5" stroke-linejoin="round"/>',
  god:'<path d="M4 50 C12 42 18 54 26 46 C34 38 40 54 48 46 C54 40 58 46 60 48 L60 60 L4 60 Z" fill="#185FA5"/><path d="M32 52 V20" stroke="#FAC775" stroke-width="4" stroke-linecap="round"/><path d="M20 14 V24 C20 30 44 30 44 24 V14 M32 12 V24" stroke="#FAC775" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M22 10 L26 4 L32 9 L38 4 L42 10 Z" fill="#E24B4A" stroke="#FAC775" stroke-width="1.5"/>',
  legend:'<path d="M8 30 C16 22 22 24 26 30 C22 30 16 32 12 38 Z M56 30 C48 22 42 24 38 30 C42 30 48 32 52 38 Z" fill="#AFA9EC"/><path d="M32 12 L37 25 L51 25 L40 33 L44 47 L32 39 L20 47 L24 33 L13 25 L27 25 Z" fill="#FAC775" stroke="#EF9F27" stroke-width="2" stroke-linejoin="round"/>'};
 const FLAME_ART=(a,b)=>`<path d="M32 54 C20 54 15 45 17 36 C19 29 25 26 26 18 C31 23 32 28 31 33 C35 30 38 25 38 20 C46 27 49 36 47 43 C45 50 39 54 32 54 Z" fill="${a}"/><path d="M32 54 C26 54 23 49 25 44 C27 40 30 38 31 34 C35 38 39 42 38 47 C37 51 35 54 32 54 Z" fill="${b}"/>`;
@@ -1056,7 +1211,9 @@ function badgeList(x,ess){
     [['isl'+k+'-1','dong','Thủy thủ nhí','-dong','Đồng'],['isl'+k+'-3','bac','Nhà thám hiểm','-bac','Bạc'],['isl'+k+'-2','vang','Thợ săn kho báu','-vang','Vàng'],
      ['nisl'+k+'-1','titan','Hoa tiêu','-nc-dong','Titan'],['nisl'+k+'-3','plat','Thuyền trưởng','-nc-bac','Platinum'],['nisl'+k+'-2','emer','Đô đốc','-nc-vang','Emerald'],
      ['lisl'+k+'-1','saph','Chúa đảo','-tt-dong','Sapphire'],['lisl'+k+'-3','ruby','Chủ nhân Rồng biển','-tt-bac','Ruby'],['lisl'+k+'-2','kc','Thần biển','-tt-vang','Diamond']]
-    .forEach(([id,tier,name,suf,tn])=>{{const lv=(/^-(nc|tt)-/.exec(suf)||[])[1];if(lv&&!gs.every(g=>bank(g.id+'-'+lv).length))return}const hv=has(suf);out.push({id,grp:'Đảo',tier,isl:k,name:name+' '+isl.name,short:name,hs:`${tn} ở cả ${gs.length} trò`,how:`${tn} ở cả ${gs.length} trò của ${isl.name}.`,have:hv,need:gs.length,ok:hv===gs.length})})});
+    .forEach(([id,tier,name,suf,tn])=>{const lv=(/^-(nc|tt)-/.exec(suf)||[])[1],gl=lv?gs.filter(g=>bank(g.id+'-'+lv).length):gs;if(!gl.length)return;
+      const hv=gl.filter(g=>(out.find(b=>b.id===g.id+suf)||{}).ok).length,lvn=lv==='nc'?' có mức Nâng cao':lv==='tt'?' có mức Thử thách':'';
+      out.push({id,grp:'Đảo',tier,isl:k,name:name+' '+isl.name,short:name,hs:gl.length===1?`${tn} ở trò ${gl[0].name}`:`${tn} ở cả ${gl.length} trò${lvn}`,how:gl.length===1?`${tn} ở trò ${gl[0].name} (trò duy nhất${lvn} của ${isl.name}).`:`${tn} ở cả ${gl.length} trò${lvn} của ${isl.name}.`,have:hv,need:gl.length,ok:hv===gl.length})})});
   for(const g of L3G().filter(g=>g.base!=='thi-thu')){const n=bank(g.id).length,got=(sv[g.id]||[]).length;
     LTIERS.forEach(([k,name,p,t])=>{const need=Math.ceil(n*p);out.push({id:g.id+'-'+k,grp:'Bộ câu hỏi',tier:t,isl:g.is,name:name+' · '+g.name,how:`Trả lời đúng ngay lần đầu ${need}/${n} câu Thử thách của trò ${g.name}.`,have:Math.min(got,need),need,ok:got>=need})})}
   const ms=st.maxStreak||0;[[10,'Ngọn lửa nhỏ'],[20,'Ngọn lửa lớn'],[30,'Ngọn lửa bất diệt']].forEach(([n,name],i)=>out.push({id:'streak'+n,grp:'Chuỗi đúng',tier:TIERS[i][0],name,hs:`Chuỗi ${n} câu đúng`,how:`Đúng liên tiếp ${n} câu trong một lượt chơi.`,have:Math.min(ms,n),need:n,ok:ms>=n}));
@@ -1076,12 +1233,14 @@ function badgeList(x,ess){
    ['writeL20','ruby','Nhà văn tài năng','Có 20 đề thi thử Thử thách đạt 3 sao.',l33,20,'20 đề Thử thách đạt 3 sao'],
    ['writeL35','kc','Đại văn hào','Có 35 đề thi thử Thử thách đạt 3 sao.',l33,35,'35 đề Thử thách đạt 3 sao']]:[])]
   .forEach(([id,tier,name,how,have,need,hs])=>out.push({id,grp:'Viết văn',tier,name,how,hs,have:Math.min(have,need),need,ok:have>=need}));
+  // số đảo cần cho huy hiệu tối thượng = số đảo có chuỗi huy hiệu bậc đó (đảo chưa đủ mức ở mọi trò thì chưa tính)
+  const NI=ISLANDS.length,NNI=new Set(out.filter(b=>/^nisl\d-2$/.test(b.id)).map(b=>b.isl)).size,NLI=new Set(out.filter(b=>/^lisl\d-2$/.test(b.id)).map(b=>b.isl)).size;
   const kings=out.filter(b=>/^isl\d-2$/.test(b.id)&&b.ok).length;
-  out.push({id:'king',grp:'Tối thượng',tier:'vang',name:'Vua Đảo Câu Văn',hs:'Đủ 5 huy hiệu Thợ săn kho báu',how:'Có đủ 5 huy hiệu Thợ săn kho báu (Vàng ở mọi trò của cả 5 đảo).',have:kings,need:5,ok:kings>=5});
+  out.push({id:'king',grp:'Tối thượng',tier:'vang',name:'Vua Đảo Câu Văn',hs:`Đủ ${NI} huy hiệu Thợ săn kho báu`,how:`Có đủ ${NI} huy hiệu Thợ săn kho báu (Vàng ở mọi trò của cả ${NI} đảo).`,have:kings,need:NI,ok:kings>=NI});
   const legends=out.filter(b=>/^nisl\d-2$/.test(b.id)&&b.ok).length;
-  out.push({id:'legend',grp:'Tối thượng',tier:'emer',name:'Huyền thoại Đảo Câu Văn',hs:'Đủ 5 huy hiệu Đô đốc',how:'Có đủ 5 huy hiệu Đô đốc (Emerald ở mọi trò của cả 5 đảo).',have:legends,need:5,ok:legends>=5});
+  out.push({id:'legend',grp:'Tối thượng',tier:'emer',name:'Huyền thoại Đảo Câu Văn',hs:`Đủ ${NNI} huy hiệu Đô đốc`,how:`Có đủ ${NNI} huy hiệu Đô đốc (Emerald ở mọi trò của ${NNI} đảo đã có mức Nâng cao).`,have:legends,need:NNI,ok:legends>=NNI});
   if(L3G().length){const gods=out.filter(b=>/^lisl\d-2$/.test(b.id)&&b.ok).length;
-    out.push({id:'god',grp:'Tối thượng',tier:'kc',name:'Thủy Thần Đảo Câu Văn',hs:'Đủ 5 huy hiệu Thần biển',how:'Có đủ 5 huy hiệu Thần biển (Diamond ở mọi trò của cả 5 đảo).',have:gods,need:5,ok:gods>=5})}
+    out.push({id:'god',grp:'Tối thượng',tier:'kc',name:'Thủy Thần Đảo Câu Văn',hs:`Đủ ${NLI} huy hiệu Thần biển`,how:`Có đủ ${NLI} huy hiệu Thần biển (Diamond ở mọi trò của ${NLI} đảo đã có mức Thử thách).`,have:gods,need:NLI,ok:gods>=NLI})}
   return out;
 }
 function BREWARD(id){let m=/^([a-z-]+)-tt-(dong|bac|vang)$/.exec(id);if(m)return {dong:350,bac:400,vang:450}[m[2]]*ISL_MUL[gameIsl(m[1])];m=/^lisl(\d)-([123])$/.exec(id);if(m)return {1:700,3:800,2:900}[m[2]]*ISL_MUL[+m[1]];m=/^([a-z-]+)-nc-(dong|bac|vang)$/.exec(id);if(m)return {dong:200,bac:250,vang:300}[m[2]]*ISL_MUL[gameIsl(m[1])];m=/^nisl(\d)-([123])$/.exec(id);if(m)return {1:400,3:500,2:600}[m[2]]*ISL_MUL[+m[1]];m=/^([a-z-]+)-(dong|bac|vang)$/.exec(id);if(m)return {dong:50,bac:100,vang:150}[m[2]]*ISL_MUL[gameIsl(m[1])];m=/^isl(\d)-([123])$/.exec(id);if(m)return {1:100,3:200,2:300}[m[2]]*ISL_MUL[+m[1]];return {streak10:100,streak20:200,streak30:300,perfect5:200,perfect10:250,perfect20:300,perfect35:350,perfect50:400,perfect100:450,days7:150,days30:300,write5:200,write2s:300,write3s:400,writeN5:600,writeN10:800,writeN20:1200,king:1000,legend:2000,god:3000,writeL10:1500,writeL20:2000,writeL35:3000}[id]||0}
@@ -1092,8 +1251,8 @@ function gameBadgeCard(g,sv){const n=bank(g.id).length,got=Math.min((sv[g.id]||[
 function badgePanel(x,ess){
   const L=badgeList(x,ess),sv=((x&&x.stats)||{}).solved||{};
   return `<p class="bsum">${MEDAL}<b>${L.filter(b=>b.ok).length}</b>/${L.length} huy hiệu</p>
-    <h3 class="bgrp">Bộ câu hỏi</h3><p class="fine">Mỗi câu chỉ tính một lần, khi trả lời đúng ngay lần đầu (trò nhiều bước: đúng hết các bước). Đồng / Bạc / Vàng: 40% / 70% / 100% câu Cơ bản của trò; Titan / Platinum / Emerald: 40% / 70% / 100% câu Nâng cao. Thưởng: 50 · 100 · 150 · 200 · 250 · 300 xu, nhân hệ số của đảo (Viết đoạn ×2, Mở rộng câu ×1, Câu ghép, Tu từ, Từ ngữ ×½).</p>
-    <div class="gbdgs">${GAMEB().map(g=>gameBadgeCard(g,sv)).join('')}</div>
+    <h3 class="bgrp">Bộ câu hỏi</h3><p class="fine">Mỗi câu chỉ tính một lần, khi trả lời đúng ngay lần đầu (trò nhiều bước: đúng hết các bước). Đồng / Bạc / Vàng: 40% / 70% / 100% câu Cơ bản của trò; Titan / Platinum / Emerald: 40% / 70% / 100% câu Nâng cao. Thưởng: 50 · 100 · 150 · 200 · 250 · 300 xu, nhân hệ số của đảo (${islMulTxt()}).</p>
+    <div class="gbdgs">${ISLANDS.flatMap((_,k)=>GAMEB().filter(g=>g.is===k)).map(g=>gameBadgeCard(g,sv)).join('')}</div>
     ${[...new Set(L.filter(b=>!b.grp.startsWith('Bộ câu hỏi')).map(b=>b.grp))].map(gp=>`<h3 class="bgrp">${gp}</h3>`+(gp==='Đảo'?ISLANDS.map((isl,k)=>{const r=L.filter(b=>b.grp===gp&&b.isl===k);return r.length?`<p class="isl-row c${k}">${islIco(k)}${isl.name}</p><div class="bdgs five">${r.map(b=>badgeHtml(b,(x&&x.paid)||[])).join('')}</div>`:''}).join(''):`<div class="bdgs">${L.filter(b=>b.grp===gp).map(b=>badgeHtml(b,(x&&x.paid)||[])).join('')}</div>`)).join('')}`;
 }
 function renderBadges(){
@@ -1169,7 +1328,8 @@ function route(){
   if(h==='theo-doi'||h.startsWith('hs-'))return renderDash(h);
   if(h==='qua')return renderShelf();
   if(h==='huy-hieu')return renderBadges();
-  const g=GAMES.find(x=>x.id===h)||NCG().find(x=>x.id===h)||L3G().find(x=>x.id===h);if(g)startGame(g);else renderMap();window.scrollTo(0,0);
+  const ik=h.startsWith('dao-')?ISL_SLUG.indexOf(h.slice(4)):-1;
+  const g=GAMES.find(x=>x.id===h)||NCG().find(x=>x.id===h)||L3G().find(x=>x.id===h);if(g)startGame(g);else renderMap(ik>=0?ik:undefined);window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);
 $app.innerHTML='<p class="fine">Đang tải…</p>';
