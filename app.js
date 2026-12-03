@@ -11,7 +11,6 @@ const ISLANDS=[
 ];
 // trò sắp có của Đảo Cảm thụ: chỉ hiện thẻ "Sắp có" trên bản đồ, chưa vào GAMES
 const SOON=[
- {is:5,name:'Thợ lặn tìm ngọc',nh:['tim'],skill:'Lặn vào câu thơ, mò ra từ ngữ “đắt” nhất, đáng giá nhất.'},
  {is:5,name:'Mở khóa bí mật',nh:['hieu'],skill:'Lắp 3 mảnh: biện pháp, hình ảnh, tác dụng để mở bí mật: câu thơ hay ở đâu.'},
  {is:5,name:'Cập bến cảm xúc',nh:['cam'],skill:'Lái thuyền cập đúng bến: cảm xúc thật, đúng mức, có lý do.'},
  {is:5,name:'Phòng khám bạn Gà',nh:['soat'],skill:'Khám đoạn cảm thụ của bạn Gà: thiếu nhịp, nhầm biện pháp, cảm xúc lệch.'}
@@ -20,7 +19,7 @@ const SOON=[
 const NHIP={mo:'Mở',tim:'Tìm',thay:'Thấy',hieu:'Hiểu',cam:'Cảm',ket:'Kết',soat:'Soát lỗi'};
 const nhTag=k=>`<i class="nh k-${k==='mo'||k==='ket'?'mk':k}">${NHIP[k]}</i>`;
 const nhs=g=>g.nh?`<div class="nhs">${g.nh.map(nhTag).join('')}</div>`:'';
-const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y']);
+const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y','tho-lan']);
 // thứ tự thẻ trò (cả thẻ "Sắp có") trên trang đảo
 const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà']};
 const GAMES=[
@@ -47,11 +46,12 @@ const GAMES=[
  {id:'cap-tu',is:3,name:'Cặp từ đối đầu',skill:'Tìm từ đồng nghĩa, trái nghĩa và chọn từ đúng sắc thái.'},
  {id:'chinh-ta',is:3,name:'Thợ săn chính tả',skill:'Bắt lỗi l/n, s/x, tr/ch, dấu hỏi/ngã và viết hoa.'},
  {id:'doc-hieu',is:4,name:'Đọc hiểu nhanh',skill:'Đọc đoạn văn, đoạn thơ ngắn và trả lời câu hỏi như trong đề thi.'},
+ {id:'tho-lan',is:5,name:'Thợ lặn tìm ngọc',nh:['tim'],skill:'Lặn vào câu văn, mò ra từ ngữ “đắt” nhất, đáng giá nhất, rồi soi xem vì sao nó hay.'},
  {id:'bac-cau',is:5,name:'Bắc cầu vồng',nh:['mo','tim','thay','hieu','cam','ket'],skill:'Đi từ chân cầu Mở, qua 4 sắc cầu vồng, tới chân cầu Kết: thành đoạn văn cảm nhận hoàn chỉnh.'}
 ];
 const MIXED=(()=>{const by=ISLANDS.map((_,k)=>GAMES.filter(g=>g.is===k)),out=[];for(let r=0;out.length<GAMES.length;r++)by.forEach(a=>{if(a[r])out.push(a[r])});return out})();
 /* Số câu mỗi lượt chơi */
-const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5,'dan-y':3};
+const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5,'dan-y':3,'tho-lan':5};
 const QUIZ_N=6;
 
 const $app=document.getElementById('app');
@@ -739,6 +739,56 @@ BUILD['diep-ngu']=()=>{
     const j=+d.j,o=G.opts[j];if(!o||G.done)return;
     if(k==='L'){const ok=o.v===R[2];if(!ok)G.miss=true;G.done=true;G.msg={k:ok?'ok':'bad',t:(ok?'':`Đây là ${R[2]==='d'?'điệp từ, điệp ngữ dùng đúng':'lỗi lặp từ thừa'}. `)+esc(R[4])};return render()}
     if(o.ok){G.done=true;G.msg={k:'ok',t:k==='D'?esc(R[4]):'Tác dụng đúng rồi. Bé đọc to câu văn để nghe “tiếng vọng” nhé.'}}
+    else{G.miss=true;G.tried.push(j);G.msg={k:'bad',t:esc(o.why)}}
+    render()};
+  G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
+};
+
+/* ---------- Thợ lặn tìm ngọc (Đảo Cảm thụ, nhịp Tìm) ----------
+   Cơ bản: bước 1 chạm vào viên ngọc (từ ngữ đắt nhất), bước 2 so câu sỏi với câu ngọc rồi chọn lý do; xong câu nhận câu mẫu nhịp Tìm.
+   Nâng cao: chọn viên ngọc trong ba từ đều đặt vừa chỗ trống. */
+const TL_GEN=[['Vì từ đó có hai tiếng nên câu văn dài và hay hơn.','Từ đắt không phải vì dài hơn, mà vì nó gợi ra hình ảnh, âm thanh rõ hơn.'],['Vì từ đó đứng ở đầu câu văn.','Vị trí trong câu không làm nên viên ngọc. Hãy nghĩ xem từ đó gợi ra điều gì.']];
+const tlChunks=s=>s.split('#').map(l=>l.split('/').map(c=>c.trim()).filter(Boolean).map(c=>({gem:/^\*.*\*$/.test(c),t:c.replace(/\*/g,'')})));
+const tlGem=s=>(s.match(/\*([^*]+)\*/)||[])[1]||'';
+const tlMark=(s,cls)=>esc(s.replace(/\s*\/\s*/g,' ').replace(/\s*#\s*/g,'\n')).replace(/\*([^*]+)\*/g,`<span class="${cls}">$1</span>`).replace(/\n/g,'<br>');
+BUILD['tho-lan']=()=>{
+  const nc=LV==='-nc';
+  G.qsx=pickK(qrows('tho-lan'),PER['tho-lan']);G.n=G.qsx.length;G.bag=[];
+  const init=()=>{G.ph=0;G.tried=[];G.miss=false;G.done=false;const R=G.qsx[G.i];if(!R)return;
+    if(nc)G.opts=shuffle([{t:R[2],ok:true},...R[3].split('^').map(x=>{const [t,why]=x.split('~');return {t,why}})]);
+    else{const own=(R[4]||'').split('^').filter(Boolean).map(x=>x.split('~'));const pool=[...own,...shuffle(TL_GEN)].slice(0,2);
+      G.opts=shuffle([{t:R[3],ok:true},...pool.map(([t,why])=>({t,why}))])}};
+  init();
+  const bagHtml=()=>`<div class="bag">Túi ngọc: ${Array.from({length:G.n},(_,j)=>`<i class="gem${j<G.bag.length?'':' off'}"${j<G.bag.length?` title="${esc(G.bag[j])}"`:''}>◆</i>`).join('')}</div>`;
+  const optBtns=()=>`<div class="opts${nc?'':' col'}">${G.opts.map((o,j)=>`<button class="opt${G.tried.includes(j)?' bad':''}" data-act="x" data-j="${j}"${G.tried.includes(j)?' disabled':''}>${esc(o.t)}</button>`).join('')}</div>`;
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const R=G.qsx[G.i];let body;
+    if(nc){const [s,by,gem]=R,P=s.split('___');
+      const fill=esc(P[0])+(G.done?`<span class="pearl">${esc(gem)}</span>`:'<span class="blank tl">?</span>')+esc(P.slice(1).join('___'));
+      body=`<div class="steps2"><span class="st ${G.done?'ok':'now'}">Chọn ngọc đặt vào chỗ trống${G.done?' ✓':''}</span></div>
+        ${G.done?'':'<p class="ask">Cả ba từ đều đặt vừa chỗ trống. Chạm vào <b>viên ngọc</b>: từ gợi hình ảnh, âm thanh rõ nhất.</p>'}
+        <div class="sentence poem">${fill}<div class="by">${esc(by)}</div></div>${G.done?'':optBtns()}${msgHtml(G.msg)}${G.done?bagHtml():''}`}
+    else{const [s,by,soi,,,,tim]=R,gem=tlGem(s);
+      const st=`<div class="steps2"><span class="st ${G.ph>0?'ok':'now'}">1 · Lặn tìm ngọc${G.ph>0?' ✓':''}</span><span class="st ${G.done?'ok':G.ph===1?'now':''}">2 · Soi ngọc${G.done?' ✓':''}</span></div>`;
+      if(G.ph===0){let n=0;
+        const words=tlChunks(s).map(L=>L.map(c=>{const j=n++,x=G.tried.includes('c'+j);return `<button class="chunk${x?' miss':''}" data-act="x" data-c="${j}"${x?' disabled':''}>${esc(c.t)}</button>`}).join(' ')).join('<br>');
+        body=st+`<div class="sea"><span class="dv" aria-hidden="true">🤿</span><span>Dưới câu văn có <b>1 viên ngọc</b>: từ ngữ “đắt” nhất, gợi hình ảnh, âm thanh rõ nhất. Còn lại là sỏi.</span></div>
+          <div class="sentence poem">${words}<div class="by">${esc(by)}</div></div>${msgHtml(G.msg)}${bagHtml()}`}
+      else{const timH=esc(tim).split(`“${esc(gem)}”`).join(`<b>“${esc(gem)}”</b>`);
+        body=st+`<div class="sentence poem">${tlMark(s,'pearl')}<div class="by">${esc(by)}</div></div>
+          <div class="swap"><div class="sw-h">Thử thay viên ngọc bằng hòn sỏi</div><div class="sw-r"><span class="sw-l">Sỏi</span><span>${tlMark(soi,'soi')}</span></div><div class="sw-r gem-r"><span class="sw-l">Ngọc</span><span>${tlMark(s,'gm')}</span></div></div>
+          ${G.done?msgHtml(G.msg)+`<div class="tim-card"><div class="lb">${nhTag('tim')} Bé có thể viết vào bài cảm thụ</div>${timH}</div>`+bagHtml()
+            :`<p class="ask">Vì sao “${esc(gem)}” là viên ngọc?</p>${optBtns()}${G.msg&&!G.msg.s1?msgHtml(G.msg):''}`}`}}
+    $app.innerHTML=bar(G.g,`Câu ${G.i+1}/${G.n}`)+`<div class="board">${body}${G.done?nextBtn(G.i+1>=G.n,'Câu tiếp theo'):''}</div>`;
+  };
+  G.onAct=d=>{const R=G.qsx[G.i];if(!R||G.done)return;
+    if(!nc&&G.ph===0){if(d.c==null)return;const C=tlChunks(R[0]).flat(),c=C[+d.c];if(!c)return;
+      if(c.gem){G.ph=1;G.msg={k:'ok',t:'',s1:true}}  // s1: tin nhắn tính xu của bước 1, không hiện
+      else{G.miss=true;G.tried.push('c'+d.c);G.msg={k:'bad',t:`“${esc(c.t)}” chưa phải viên ngọc. ${esc(R[5])}`}}
+      return render()}
+    const j=+d.j,o=G.opts[j];if(!o)return;
+    if(o.ok){G.done=true;G.bag.push(nc?R[2]:tlGem(R[0]));G.msg={k:'ok',t:esc(nc?R[4]:R[3])}}
     else{G.miss=true;G.tried.push(j);G.msg={k:'bad',t:esc(o.why)}}
     render()};
   G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
