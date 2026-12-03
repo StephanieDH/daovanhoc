@@ -1047,9 +1047,14 @@ function renderKid(st,o){
       <p class="lvsum">Câu đã làm đúng: <b>Cơ bản ${(q=>`${vn(q.got)}/${vn(q.n)} (${q.p}%)`)(lvSum(st.xu,false))}</b> · <b>Nâng cao ${(q=>`${vn(q.got)}/${vn(q.n)} (${q.p}%)`)(lvSum(st.xu,true))}</b>${lvSumTT(st.xu)}</p>
       <div class="isl-sum">${islPctAll(st.best).map(x=>`<span class="isl-tag c${x.k}">${islIco(x.k)}${shortIsl(x.k)} <span class="sy" aria-hidden="true">★</span> ${x.got}/${x.max} sao</span>`).join('')}</div>
       ${weak.length?`<div class="msg weak"><b>Cơ bản chưa đạt 2 sao:</b><span>${weak.join(', ')}.</span></div>`:'<div class="msg ok"><b>Cơ bản:</b><span>Bé đã đạt từ 2 sao trở lên ở mọi trò chơi.</span></div>'}<div class="msg ${ncOk===ncAll.length?'ok':'info'}"><b>Nâng cao:</b><span>${ncOk}/${ncAll.length} trò đạt từ 2 sao.</span></div>
-      <div class="islands">${MIXED.map(g=>{const sv=((st.xu&&st.xu.stats)||{}).solved||{},nc=bank(g.id+'-nc').length,cnt=id=>g.id==='thi-thu'?'':`<span>${Math.min((sv[id]||[]).length,bank(id).length)}/${bank(id).length}</span>`,st3=starTxt;
-        return nc?`<div class="island tinted c${g.is} mini"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3><div class="lvrow"><span>Cơ bản ${st3(st.best[g.id])}</span>${cnt(g.id)}</div><div class="lvrow"><span>Nâng cao ${st3(st.best[g.id+'-nc'])}</span>${cnt(g.id+'-nc')}</div>${bank(g.id+'-tt').length?`<div class="lvrow"><span>Thử thách ${st3(st.best[g.id+'-tt'])}</span>${cnt(g.id+'-tt')}</div>`:''}</div>`
-          :`<div class="island tinted c${g.is} mini"><span class="card-isl">${ISLANDS[g.is].name}</span><h3>${g.name}</h3>${stars(st.best[g.id]||0)}</div>`}).join('')}</div></div>
+      ${(()=>{const pa=islPctAll(st.best),sv=((st.xu&&st.xu.stats)||{}).solved||{},st3=starTxt,
+        cnt=(g,id)=>g.id==='thi-thu'?'':`<span>${Math.min((sv[id]||[]).length,bank(id).length)}/${bank(id).length}</span>`,
+        mini=g=>{const nc=bank(g.id+'-nc').length,h=`<h3>${g.name}${NEW_IDS.has(g.id)?'<span class="new">Mới</span>':''}</h3>`;
+          return nc?`<div class="island tinted c${g.is} mini">${h}<div class="lvrow"><span>Cơ bản ${st3(st.best[g.id])}</span>${cnt(g,g.id)}</div><div class="lvrow"><span>Nâng cao ${st3(st.best[g.id+'-nc'])}</span>${cnt(g,g.id+'-nc')}</div>${bank(g.id+'-tt').length?`<div class="lvrow"><span>Thử thách ${st3(st.best[g.id+'-tt'])}</span>${cnt(g,g.id+'-tt')}</div>`:''}</div>`
+            :`<div class="island tinted c${g.is} mini">${h}${stars(st.best[g.id]||0)}</div>`};
+        // báo cáo người lớn: gom thẻ trò theo đảo (đồng bộ với trang chủ gom đảo)
+        return ISLANDS.map((isl,k)=>{const gs=GAMES.filter(g=>g.is===k),soon=SOON.filter(s=>s.is===k).length;
+          return `<div class="rep-isl c${k}"><div class="rep-h">${islIco(k)}<b>${isl.name}</b><span class="fine">${gs.length} trò${soon?` · ${soon} sắp có`:''} · <span class="sy">★</span> ${pa[k].got}/${pa[k].max} sao</span></div><div class="islands">${gs.map(mini).join('')}</div></div>`}).join('')})()}</div>
     <h2 class="sec">Xu và quà</h2><div class="board">${shelfHtml(st.xu,{code:st.code,canDecide:!!o.canGift})}${o.canGift?giftEditor(st):''}${o.admin?adjEditor(st):''}</div>
     <h2 class="sec">Huy hiệu</h2><div class="board">${badgePanel(st.xu,st.essays)}</div>
     <h2 class="sec">Bài thi thử đã nộp (${st.essays.length})</h2>
