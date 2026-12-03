@@ -571,6 +571,8 @@ const DY_TL={cay:'Văn tả cây',vat:'Văn tả con vật',nguoi:'Văn tả ng�
 const DY_NUM='①②③④⑤⑥';
 let DY_DE=null;  // đề con bấm "Viết bài này ở Phòng thi thử"
 BUILD['dan-y']=()=>{
+  if(LV==='-tt')return dyTT();
+  const nc=LV==='-nc';  // Nâng cao: ô không hiện câu hỏi gợi ý; xong đề mới hiện để đối chiếu
   const q=(t,s)=>t.replace(/\{s\}/g,s).replace(/\s*\[(tn|gh|ss|lk)\]/g,'');
   G.paras=pickK(qrows('dan-y').filter(f=>GOIY[f[0]]),PER['dan-y']).map(f=>{
     const g=GOIY[f[0]],n=g[2].length,[mo,ket]=GOIY_MAU[g[0]];
@@ -589,10 +591,10 @@ BUILD['dan-y']=()=>{
     const head=bar(G.g,`Đề ${G.i+1}/${G.n}`).replace('<div class="prog">',`<span class="dy-timer${G.tEnd?' done':''}" id="dytimer">${tm()}</span><div class="prog">`);
     const deBox=`<div class="sentence"><span class="tl">${X.tl}</span> ${esc(X.de)}</div>`;
     if(done){
-      const li=(j,pre)=>`<li${G.fix.has(j)?' class="fixd"':''}>${pre||''}${esc(X.ideas[j].t)}${G.fix.has(j)?' <span class="fixtag">Cô sửa giúp</span>':''}</li>`;
+      const li=(j,pre)=>`<li${G.fix.has(j)?' class="fixd"':''}>${pre||''}${esc(X.ideas[j].t)}${G.fix.has(j)?' <span class="fixtag">Cô sửa giúp</span>':''}${nc?`<div class="gq">↳ ${esc((X.slots.find(s=>s.k===X.ideas[j].s)||{}).q||'')}</div>`:''}</li>`;
       const by=k=>X.ideas.map((o,j)=>o.s===k?j:-1).filter(j=>j>=0);
       $app.innerHTML=head+`<div class="board dy">${deBox}${msgHtml(G.msg)}
-        <p class="ask">Dàn ý hoàn chỉnh (giống bố cục gợi ý ở Phòng thi thử):</p>
+        <p class="ask">${nc?'Dàn ý hoàn chỉnh, kèm câu hỏi gợi ý của từng ô:':'Dàn ý hoàn chỉnh (giống bố cục gợi ý ở Phòng thi thử):'}</p>
         <div class="outline">
           <div class="ol"><b>Mở</b><ul>${by('mo').map(j=>li(j)).join('')}</ul></div>
           <div class="ol"><b>Thân</b><ul>${X.slots.filter(s=>/^\d$/.test(s.k)).map(s=>by(s.k).map(j=>li(j,DY_NUM[+s.k-1]+' ')).join('')).join('')}</ul></div>
@@ -605,12 +607,12 @@ BUILD['dan-y']=()=>{
     }
     const pool=X.order.filter(j=>!(j in G.at)).map(j=>`<button class="idea${G.sel===j?' sel':''}${G.shake===j?' shake':''}" data-act="x" data-op="pick" data-j="${j}" aria-pressed="${G.sel===j}">${esc(X.ideas[j].t)}</button>`).join('');
     const slot=s=>{const got=X.ideas.map((o,j)=>j).filter(j=>G.at[j]===s.k);
-      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}"><span class="sl">${s.l}</span><span class="sq">${esc(s.q)}</span>${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Chạm để bỏ':'Chạm để đặt ý vào đây'}</span>`:''}</button>`};
+      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}"><span class="sl">${s.l}</span>${nc&&s.k!=='trash'?'':`<span class="sq">${esc(s.q)}</span>`}${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Chạm để bỏ':'Chạm để đặt ý vào đây'}</span>`:''}</button>`};
     $app.innerHTML=head+`<div class="board dy">${deBox}
-      <p class="ask">Chạm một ý, rồi chạm vào ô gợi ý hợp với nó. Cẩn thận: có những ý <b>nghe rất giống</b> nhưng lạc đề, hãy bỏ vào <b>Ý lạc đề</b>.</p>
+      ${nc?'<p class="ask">Mức Nâng cao: ô <b>không có câu hỏi gợi ý</b>. Tự nghĩ xem mỗi ô cần ý gì: tả bao quát trước, rồi đến chi tiết, hoạt động. Cẩn thận với những ý <b>nghe rất giống</b> nhưng lạc đề.</p>':`<p class="ask">Chạm một ý, rồi chạm vào ô gợi ý hợp với nó. Cẩn thận: có những ý <b>nghe rất giống</b> nhưng lạc đề, hãy bỏ vào <b>Ý lạc đề</b>.</p>`}
       <div class="pool">${pool}</div>${msgHtml(G.msg)}
       <div class="slots">${[...X.slots,{k:'trash',l:'🗑 Ý lạc đề',q:`Ý không nói đúng ${X.obj} của đề này`}].map(slot).join('')}</div>
-      <p class="fine">Các câu hỏi trong ô giống hệt phần “Gợi ý dàn bài” khi con viết đề này ở Phòng thi thử.</p></div>`;
+      ${nc?'':`<p class="fine">Các câu hỏi trong ô giống hệt phần “Gợi ý dàn bài” khi con viết đề này ở Phòng thi thử.</p>`}</div>`;
     G.shake=null;
   };
   G.onAct=d=>{const X=G.paras[G.i];
@@ -623,13 +625,60 @@ BUILD['dan-y']=()=>{
       const right=s!=='trash'?X.ideas.find(x=>x.s===s):null,rt=right?` Ý đúng cho ô “${lbl(X,s)}”: “${esc(right.t)}”`:'';
       G.msg={k:'bad',t:o.s==='trash'?`${esc(o.why)} Đây là ý lạc đề, cô bỏ giúp vào “Ý lạc đề”.${rt}`
         :s==='trash'?`Ý này không lạc đề: nó trả lời đúng câu hỏi của ô “${lbl(X,o.s)}”, cô đặt giúp vào đó.`
-        :`Ý này hợp với ô “${lbl(X,o.s)}” hơn (${esc((X.slots.find(x=>x.k===o.s)||{}).q)}), cô đặt giúp vào đó.`}}
+        :`Ý này hợp với ô “${lbl(X,o.s)}” hơn${nc?'':` (${esc((X.slots.find(x=>x.k===o.s)||{}).q)})`}, cô đặt giúp vào đó.`}}
     if(Object.keys(G.at).length===X.ideas.length){G.tEnd=Date.now();G.total++;
       if(!G.miss){G.correct++;G.msg={k:'ok',t:`Dàn ý chuẩn, không sai ô nào! (${tm().slice(2)})`}}
       else if(G.msg.k!=='bad')G.msg={k:'info',t:'Xong dàn ý. Xem lại những chỗ cô sửa giúp nhé.'}}
     render()};
   G.onNext=()=>{G.i++;init();G.msg=null};
 };
+
+/* Dàn ý tốc ký mức Thử thách: con tự viết một ý cho mỗi ô (Mở, Thân, Kết), Cô Chấm AI chấm theo 3 ý của DY_RUB.
+   Bấm "Xem gợi ý" thì hiện câu hỏi dẫn ý, nhưng lượt đó xu tính tối đa 2/3 điểm. Mỗi đề chỉ thưởng xu lần đầu làm. */
+const DY_RUB='Đúng đề: mọi ý đều nói về đúng đối tượng, đúng yêu cầu của đề~Đủ bố cục và đúng chỗ: ý Mở giới thiệu, các ý Thân theo trình tự hợp lý, ý Kết nêu cảm xúc hoặc ý kiến~Ý cụ thể, có chi tiết, hình ảnh riêng, không chung chung';
+function dyTT(){
+  const q=(t,s)=>t.replace(/\{s\}/g,s).replace(/\s*\[(tn|gh|ss|lk)\]/g,'');
+  G.paras=pickK(qrows('dan-y').filter(f=>GOIY[f[0]]),2).map(f=>{const g=GOIY[f[0]],[mo,ket]=GOIY_MAU[g[0]];
+    return {de:f[0],tl:DY_TL[g[0]]||'',slots:[{k:'mo',l:'Mở',q:q(mo,g[1])},...g[2].map((t,j)=>({k:String(j+1),l:'Thân '+DY_NUM[j],q:q(t,g[1])})),{k:'ket',l:'Kết',q:q(ket,g[1])}]}});
+  G.n=G.paras.length;
+  const init=()=>{G.txt={};G.hint=false;G.res=null;G.wait=false;G.err=''};init();
+  const lk='dcv-dytt-'+(me&&me.code||'guest');
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const X=G.paras[G.i],R=G.res;
+    const deBox=`<div class="sentence"><span class="tl">${X.tl}</span> ${esc(X.de)}</div>`;
+    let body;
+    if(R){const yh=R.y.map((y,i)=>`<div class="tly ${y.diem>=1?'ok':y.diem>0?'half':'no'}"><b>${y.diem>=1?'✓':y.diem>0?'½':'✗'}</b><span><i>${esc(DY_RUB.split('~')[i]||'')}</i><br>${esc(y.nhan_xet)}</span></div>`).join('');
+      body=`<div class="tlres"><div class="tlsc">Cô Chấm AI: ${String(R.score).replace('.',',')} / 3 ý</div>${yh}${R.tong?`<p class="aitong">${esc(R.tong)}</p>`:''}</div>
+        <p class="ask">Dàn ý của em, kèm câu hỏi gợi ý để đối chiếu:</p>
+        <div class="outline">${X.slots.map(s=>`<div class="ol"><b>${s.l}</b><ul><li>${esc(G.txt[s.k]||'')}<div class="gq">↳ ${esc(s.q)}</div></li></ul></div>`).join('')}</div>
+        <div class="actions"><button class="${G.i+1>=G.n?'primary':'ghost'}" data-act="next">${G.i+1>=G.n?'Xem kết quả':'Đề tiếp theo'}</button><button class="${G.i+1>=G.n?'ghost':'primary'}" data-act="x" data-op="write">✍️ Viết bài này ở Phòng thi thử</button></div>`}
+    else body=`<p class="ask">Tự viết dàn ý: mỗi ô <b>một ý ngắn</b> (một câu hoặc một cụm từ). Cô Chấm AI sẽ xem ý có đúng đề, đúng chỗ, cụ thể không.</p>
+        <div class="tt-dy">${X.slots.map(s=>`<label><span class="sl">${s.l}</span>${G.hint?`<span class="gq">↳ ${esc(s.q)}</span>`:''}<textarea rows="2" data-k="${s.k}" placeholder="Ý ${s.l}…"${G.wait?' disabled':''}>${esc(G.txt[s.k]||'')}</textarea></label>`).join('')}</div>
+        ${G.err?`<div class="msg weak"><span>${esc(G.err)}</span></div>`:''}
+        <p class="fine">Mức Thử thách không có câu hỏi gợi ý. Bí quá thì bấm “Xem gợi ý” (lượt này không được thưởng điểm tối đa).</p>
+        <div class="actions"><button class="primary" data-act="x" data-op="send"${G.wait?' disabled':''}>${G.wait?'Cô Chấm AI đang đọc…':'Nộp cho Cô Chấm'}</button>${G.hint?'':'<button class="ghost" data-act="x" data-op="hint">Xem gợi ý</button>'}</div>`;
+    $app.innerHTML=bar(G.g,`Đề ${G.i+1}/${G.n}`)+`<div class="board dy">${deBox}${body}</div>`;
+    $app.querySelectorAll('.tt-dy textarea').forEach(t=>t.addEventListener('input',()=>{G.txt[t.dataset.k]=t.value}));
+  };
+  G.onAct=async d=>{const X=G.paras[G.i];if(!X)return;
+    if(d.op==='write'){DY_DE=X.de;location.hash='thi-thu';return}
+    if(d.op==='hint'){G.hint=true;return render()}
+    if(d.op!=='send'||G.wait||G.res)return;
+    const miss=X.slots.filter(s=>(G.txt[s.k]||'').trim().length<4);
+    if(miss.length){G.err=`Em viết thêm ý cho ô: ${miss.map(s=>s.l).join(', ')}.`;return render()}
+    G.wait=true;G.err='';render();
+    const p=`Đề: ${X.de}\nCâu hỏi dẫn ý của từng ô (để cô đối chiếu): ${X.slots.map(s=>s.l+': '+s.q).join(' | ')}`;
+    const text=X.slots.map(s=>s.l+': '+G.txt[s.k].trim()).join('\n');
+    try{const r=await call('tlgrade',{game:G.g.id,p,q:'Lập dàn ý ngắn cho đề trên: mỗi ô Mở, Thân, Kết viết một ý.',rub:DY_RUB,text});G.res=r;
+      const sc=G.hint?Math.min(r.score,2):r.score,done=new Set(LS.get(lk,[])||[]);
+      if(r.score>=2)G.correct++;
+      if(!done.has(X.de)&&sc>0)xuAdd(Math.round(sc*10),`Cô Chấm: ${String(r.score).replace('.',',')}/3 điểm${G.hint?' (đã xem gợi ý)':''}`);
+      done.add(X.de);LS.set(lk,[...done])}
+    catch(e){G.err=e.message}
+    G.wait=false;render()};
+  G.onNext=()=>{G.total++;G.i++;init()};
+}
 
 /* ---------- Bắc cầu vồng (Đảo Cảm thụ) ----------
    Khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết. Cơ bản: Mở và Kết đặt sẵn, con ghép 4 nhịp giữa (có gợi ý trong ô).
