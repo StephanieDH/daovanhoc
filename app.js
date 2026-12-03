@@ -20,7 +20,7 @@ const SOON=[
 const NHIP={mo:'Mở',tim:'Tìm',thay:'Thấy',hieu:'Hiểu',cam:'Cảm',ket:'Kết',soat:'Soát lỗi'};
 const nhTag=k=>`<i class="nh k-${k==='mo'||k==='ket'?'mk':k}">${NHIP[k]}</i>`;
 const nhs=g=>g.nh?`<div class="nhs">${g.nh.map(nhTag).join('')}</div>`:'';
-const NEW_IDS=new Set(['bac-cau','diep-ngu']);
+const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y']);
 // thứ tự thẻ trò (cả thẻ "Sắp có") trên trang đảo
 const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà']};
 const GAMES=[
@@ -39,6 +39,7 @@ const GAMES=[
  {id:'tu-lay',is:3,name:'Nhà máy từ láy',skill:'Ghép tiếng thành từ láy, phân biệt với từ ghép.'},
  {id:'thanh-ngu',is:3,name:'Giải mã thành ngữ',skill:'Hoàn thành thành ngữ, tục ngữ và hiểu nghĩa.'},
  {id:'xep-doan',is:4,name:'Xếp đoạn văn',skill:'Sắp xếp các câu thành đoạn văn mạch lạc, có liên kết.'},
+ {id:'dan-y',is:4,name:'Dàn ý tốc ký',skill:'Xếp nhanh các ý vào dàn bài Mở, Thân, Kết theo đúng gợi ý của Phòng thi thử, loại ý lạc đề.'},
  {id:'thi-thu',is:4,name:'Phòng thi thử',skill:'Viết đoạn văn theo đề, máy kiểm tra các yêu cầu của đề.'},
  {id:'dau-cau',is:0,name:'Nhà máy dấu câu',skill:'Đặt dấu câu đúng chỗ, nhận biết câu kể, câu hỏi, câu cảm, câu khiến.'},
  {id:'phan-loai',is:3,name:'Phân loại từ',skill:'Xếp từ vào giỏ: danh từ, động từ, tính từ, đại từ.'},
@@ -50,7 +51,7 @@ const GAMES=[
 ];
 const MIXED=(()=>{const by=ISLANDS.map((_,k)=>GAMES.filter(g=>g.is===k)),out=[];for(let r=0;out.length<GAMES.length;r++)by.forEach(a=>{if(a[r])out.push(a[r])});return out})();
 /* Số câu mỗi lượt chơi */
-const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5};
+const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5,'dan-y':3};
 const QUIZ_N=6;
 
 const $app=document.getElementById('app');
@@ -563,6 +564,73 @@ BUILD['xep-doan']=()=>{
   G.onNext=()=>{G.i++;init();G.msg=null};
 };
 
+/* ---------- Dàn ý tốc ký (Đảo Viết đoạn) ----------
+   Ô dàn ý = đúng câu hỏi "Gợi ý dàn bài" (GOIY) của Phòng thi thử cho cùng đề. Con chạm ý rồi chạm ô; mỗi lần đặt kiểm tra ngay,
+   đặt sai thì "Cô sửa giúp" và giải thích. Một đề = 1 câu: đặt đúng hết ngay lần đầu mới được xu. Đồng hồ chỉ đếm, không trừ xu. */
+const DY_TL={cay:'Văn tả cây',vat:'Văn tả con vật',nguoi:'Văn tả người',canh:'Văn tả cảnh',dovat:'Văn tả đồ vật',ykien:'Nêu ý kiến',ke:'Văn kể chuyện',camxuc:'Bày tỏ cảm xúc',gioithieu:'Giới thiệu'};
+const DY_NUM='①②③④⑤⑥';
+let DY_DE=null;  // đề con bấm "Viết bài này ở Phòng thi thử"
+BUILD['dan-y']=()=>{
+  const q=(t,s)=>t.replace(/\{s\}/g,s).replace(/\s*\[(tn|gh|ss|lk)\]/g,'');
+  G.paras=pickK(qrows('dan-y').filter(f=>GOIY[f[0]]),PER['dan-y']).map(f=>{
+    const g=GOIY[f[0]],n=g[2].length,[mo,ket]=GOIY_MAU[g[0]];
+    const slots=[{k:'mo',l:'Mở',q:q(mo,g[1])},...g[2].map((t,j)=>({k:String(j+1),l:'Thân '+DY_NUM[j],q:q(t,g[1])})),{k:'ket',l:'Kết',q:q(ket,g[1])}];
+    const ideas=[{t:f[1],s:'mo'},...f.slice(2,2+n).map((t,j)=>({t,s:String(j+1)})),{t:f[2+n],s:'ket'},
+      ...(f[3+n]||'').split('^').filter(Boolean).map(x=>{const [like,t,why]=x.split('~');return {t,s:'trash',like,why}})];
+    return {de:f[0],tl:DY_TL[g[0]]||'',obj:g[1],slots,ideas,order:shuffle(ideas.map((_,j)=>j))}});
+  G.n=G.paras.length;
+  const init=()=>{G.at={};G.fix=new Set();G.sel=null;G.miss=false;G.t0=Date.now();G.tEnd=null};init();
+  const lbl=(X,k)=>k==='trash'?'Ý lạc đề':(X.slots.find(s=>s.k===k)||{}).l;
+  const tm=()=>{const s=Math.floor(((G.tEnd||Date.now())-G.t0)/1000);return '⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  clearInterval(window.dyTick);window.dyTick=setInterval(()=>{const el=document.getElementById('dytimer');if(!G||G.g.id.replace(/-(nc|tt)$/,'')!=='dan-y'){clearInterval(window.dyTick);return}if(el&&!G.tEnd)el.textContent=tm()},1000);
+  G.view=()=>{
+    if(G.i>=G.n){clearInterval(window.dyTick);return renderEnd()}
+    const X=G.paras[G.i],done=Object.keys(G.at).length===X.ideas.length;
+    const head=bar(G.g,`Đề ${G.i+1}/${G.n}`).replace('<div class="prog">',`<span class="dy-timer${G.tEnd?' done':''}" id="dytimer">${tm()}</span><div class="prog">`);
+    const deBox=`<div class="sentence"><span class="tl">${X.tl}</span> ${esc(X.de)}</div>`;
+    if(done){
+      const li=(j,pre)=>`<li${G.fix.has(j)?' class="fixd"':''}>${pre||''}${esc(X.ideas[j].t)}${G.fix.has(j)?' <span class="fixtag">Cô sửa giúp</span>':''}</li>`;
+      const by=k=>X.ideas.map((o,j)=>o.s===k?j:-1).filter(j=>j>=0);
+      $app.innerHTML=head+`<div class="board dy">${deBox}${msgHtml(G.msg)}
+        <p class="ask">Dàn ý hoàn chỉnh (giống bố cục gợi ý ở Phòng thi thử):</p>
+        <div class="outline">
+          <div class="ol"><b>Mở</b><ul>${by('mo').map(j=>li(j)).join('')}</ul></div>
+          <div class="ol"><b>Thân</b><ul>${X.slots.filter(s=>/^\d$/.test(s.k)).map(s=>by(s.k).map(j=>li(j,DY_NUM[+s.k-1]+' ')).join('')).join('')}</ul></div>
+          <div class="ol"><b>Kết</b><ul>${by('ket').map(j=>li(j)).join('')}</ul></div>
+          <div class="ol trash"><b>🗑 Ý lạc đề, vì sao?</b><ul class="why">${by('trash').map(j=>`<li><s>${esc(X.ideas[j].t)}</s> → ${esc(X.ideas[j].why)}</li>`).join('')}</ul></div>
+        </div>
+        <div class="actions"><button class="${G.i+1>=G.n?'primary':'ghost'}" data-act="next">${G.i+1>=G.n?'Xem kết quả':'Đề tiếp theo'}</button><button class="${G.i+1>=G.n?'ghost':'primary'}" data-act="x" data-op="write">✍️ Viết bài này ở Phòng thi thử</button></div>
+        <p class="fine">Mở Phòng thi thử với đúng đề này; ô gợi ý ở đó có cùng các câu hỏi Mở · Thân · Kết.</p></div>`;
+      return;
+    }
+    const pool=X.order.filter(j=>!(j in G.at)).map(j=>`<button class="idea${G.sel===j?' sel':''}${G.shake===j?' shake':''}" data-act="x" data-op="pick" data-j="${j}" aria-pressed="${G.sel===j}">${esc(X.ideas[j].t)}</button>`).join('');
+    const slot=s=>{const got=X.ideas.map((o,j)=>j).filter(j=>G.at[j]===s.k);
+      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}"><span class="sl">${s.l}</span><span class="sq">${esc(s.q)}</span>${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Chạm để bỏ':'Chạm để đặt ý vào đây'}</span>`:''}</button>`};
+    $app.innerHTML=head+`<div class="board dy">${deBox}
+      <p class="ask">Chạm một ý, rồi chạm vào ô gợi ý hợp với nó. Cẩn thận: có những ý <b>nghe rất giống</b> nhưng lạc đề, hãy bỏ vào <b>Ý lạc đề</b>.</p>
+      <div class="pool">${pool}</div>${msgHtml(G.msg)}
+      <div class="slots">${[...X.slots,{k:'trash',l:'🗑 Ý lạc đề',q:`Ý không nói đúng ${X.obj} của đề này`}].map(slot).join('')}</div>
+      <p class="fine">Các câu hỏi trong ô giống hệt phần “Gợi ý dàn bài” khi con viết đề này ở Phòng thi thử.</p></div>`;
+    G.shake=null;
+  };
+  G.onAct=d=>{const X=G.paras[G.i];
+    if(d.op==='write'){DY_DE=X.de;clearInterval(window.dyTick);location.hash='thi-thu';return}
+    if(d.op==='pick'){G.sel=G.sel===+d.j?null:+d.j;if(G.msg&&G.msg.k==='info')G.msg=null;return render()}
+    if(G.sel==null){G.msg={k:'info',t:'Chạm vào một ý trước, rồi mới chạm vào ô.'};return render()}
+    const j=G.sel,o=X.ideas[j],s=d.s;G.sel=null;G.at[j]=o.s;
+    if(o.s===s)G.msg={k:'info',t:`Đúng ô “${lbl(X,s)}”. Chạm ý tiếp theo nhé.`};
+    else{G.miss=true;G.fix.add(j);G.shake=j;
+      const right=s!=='trash'?X.ideas.find(x=>x.s===s):null,rt=right?` Ý đúng cho ô “${lbl(X,s)}”: “${esc(right.t)}”`:'';
+      G.msg={k:'bad',t:o.s==='trash'?`${esc(o.why)} Đây là ý lạc đề, cô bỏ giúp vào “Ý lạc đề”.${rt}`
+        :s==='trash'?`Ý này không lạc đề: nó trả lời đúng câu hỏi của ô “${lbl(X,o.s)}”, cô đặt giúp vào đó.`
+        :`Ý này hợp với ô “${lbl(X,o.s)}” hơn (${esc((X.slots.find(x=>x.k===o.s)||{}).q)}), cô đặt giúp vào đó.`}}
+    if(Object.keys(G.at).length===X.ideas.length){G.tEnd=Date.now();G.total++;
+      if(!G.miss){G.correct++;G.msg={k:'ok',t:`Dàn ý chuẩn, không sai ô nào! (${tm().slice(2)})`}}
+      else if(G.msg.k!=='bad')G.msg={k:'info',t:'Xong dàn ý. Xem lại những chỗ cô sửa giúp nhé.'}}
+    render()};
+  G.onNext=()=>{G.i++;init();G.msg=null};
+};
+
 /* ---------- Bắc cầu vồng (Đảo Cảm thụ) ----------
    Khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết. Cơ bản: Mở và Kết đặt sẵn, con ghép 4 nhịp giữa (có gợi ý trong ô).
    Nâng cao: con ghép cả 6 nhịp, không có gợi ý, mỗi nhịp 2 mảnh bẫy. Mỗi nhịp kiểm tra ngay như Xếp đoạn văn:
@@ -712,6 +780,8 @@ BUILD['thi-thu']=()=>{
   const all=qrows('thi-thu');
   G.newDe=()=>{const sub=new Set((essays||[]).map(e=>e.de)),fresh=all.filter(r=>!sub.has(r[0])),pool=fresh.length?fresh:all;const [de,min,max,needs]=pool[Math.floor(Math.random()*pool.length)];G.de={de,min:+min,max:+max,needs:needs.split(',').filter(k=>NEED[k])};G.text='';G.hintOpen=false;G.usedHint=false};
   G.newDe();
+  // đến từ Dàn ý tốc ký: mở đúng đề đó, mở sẵn gợi ý dàn bài
+  if(DY_DE){const r=all.find(x=>x[0]===DY_DE);DY_DE=null;if(r){const [de,min,max,needs]=r;G.de={de,min:+min,max:+max,needs:needs.split(',').filter(k=>NEED[k])};G.hintOpen=true;G.usedHint=true}}
   G.view=()=>{
     const D=G.de;
     $app.innerHTML=bar(G.g)+`<div class="board">

@@ -13,7 +13,7 @@ const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '');
 const LOCAL = process.env.DCV_LOCAL === '1';
 const T = 'dcv_progress';
 const DAY = 86400000;
-const GAME_BASE = ['cay-cau','tau-chu','tham-tu','ghep-cau','cau-noi','sua-cau','so-sanh','nhan-hoa','cam-thu','noi-doi','kinh-lup','tu-lay','thanh-ngu','xep-doan','thi-thu','dau-cau','phan-loai','nhieu-nghia','cap-tu','chinh-ta','doc-hieu','bac-cau','diep-ngu'];
+const GAME_BASE = ['cay-cau','tau-chu','tham-tu','ghep-cau','cau-noi','sua-cau','so-sanh','nhan-hoa','cam-thu','noi-doi','kinh-lup','tu-lay','thanh-ngu','xep-doan','thi-thu','dau-cau','phan-loai','nhieu-nghia','cap-tu','chinh-ta','doc-hieu','bac-cau','diep-ngu','dan-y'];
 // Thử thách (Thách đấu): id <trò>-tt, ngân hàng data/tt-*.js; chưa có câu thì BANK_ROWS = 0 nên mọi phần Thử thách tự ẩn
 const GAME_IDS = [...GAME_BASE, ...GAME_BASE.map(g => g + '-nc'), ...GAME_BASE.map(g => g + '-tt')];
 const isThi = g => g === 'thi-thu' || g === 'thi-thu-nc' || g === 'thi-thu-tt';
@@ -157,14 +157,14 @@ function badgeReward(id) {
 }
 // Số câu (số dòng) của từng ngân hàng: phải khớp với data/*.js (cam-thu = 50 ở tu-tu.js + 20 ở dau-cau.js).
 const BANK_ROWS = { "cay-cau": 50, "tau-chu": 50, "tham-tu": 50, "dau-cau": 51, "ghep-cau": 50, "cau-noi": 50, "sua-cau": 52, "so-sanh": 50, "nhan-hoa": 50, "cam-thu": 70,
-  "noi-doi": 13, "kinh-lup": 50, "tu-lay": 53, "thanh-ngu": 51, "phan-loai": 50, "nhieu-nghia": 52, "cap-tu": 57, "chinh-ta": 55, "xep-doan": 50, "doc-hieu": 50, "bac-cau": 30, "diep-ngu": 40 };
+  "noi-doi": 13, "kinh-lup": 50, "tu-lay": 53, "thanh-ngu": 51, "phan-loai": 50, "nhieu-nghia": 52, "cap-tu": 57, "chinh-ta": 55, "xep-doan": 50, "doc-hieu": 50, "bac-cau": 30, "diep-ngu": 40, "dan-y": 9 };
 // Số dòng ngân hàng mức Nâng cao (data/nc-*.js) — chạy lại script khi thêm câu
 const BANK_ROWS_NC = {"cam-thu-nc":104,"cap-tu-nc":101,"cau-noi-nc":100,"cay-cau-nc":105,"chinh-ta-nc":101,"dau-cau-nc":100,"doc-hieu-nc":35,"ghep-cau-nc":101,"kinh-lup-nc":104,"nhan-hoa-nc":100,"nhieu-nghia-nc":100,"noi-doi-nc":25,"phan-loai-nc":104,"so-sanh-nc":102,"sua-cau-nc":100,"tau-chu-nc":101,"tham-tu-nc":100,"thanh-ngu-nc":104,"thi-thu-nc":50,"tu-lay-nc":114,"xep-doan-nc":100,"bac-cau-nc":20,"diep-ngu-nc":40};
 // Số dòng ngân hàng Thử thách (data/tt-*.js) — chạy lại script khi thêm câu
 const BANK_ROWS_TT = { "cam-thu-tt": 70, "so-sanh-tt": 100, "nhan-hoa-tt": 100, "doc-hieu-tt": 34, "xep-doan-tt": 100, "cay-cau-tt": 100, "tau-chu-tt": 100, "tham-tu-tt": 101, "dau-cau-tt": 100, "ghep-cau-tt": 100, "cau-noi-tt": 100, "sua-cau-tt": 100, "noi-doi-tt": 25, "kinh-lup-tt": 100, "tu-lay-tt": 104, "thanh-ngu-tt": 101, "phan-loai-tt": 100, "nhieu-nghia-tt": 100, "cap-tu-tt": 101, "chinh-ta-tt": 100 };
 Object.assign(BANK_ROWS, BANK_ROWS_NC, BANK_ROWS_TT);
 const ISL_GAMES = [["cay-cau", "tau-chu", "tham-tu", "dau-cau"], ["ghep-cau", "cau-noi", "sua-cau"], ["so-sanh", "nhan-hoa", "diep-ngu"],
-  ["noi-doi", "kinh-lup", "tu-lay", "thanh-ngu", "phan-loai", "nhieu-nghia", "cap-tu", "chinh-ta"], ["xep-doan", "doc-hieu"], ["cam-thu", "bac-cau"]];
+  ["noi-doi", "kinh-lup", "tu-lay", "thanh-ngu", "phan-loai", "nhieu-nghia", "cap-tu", "chinh-ta"], ["xep-doan", "doc-hieu", "dan-y"], ["cam-thu", "bac-cau"]];
 // huy hiệu đảo theo mức (-nc/-tt): chỉ tính các trò của đảo đã có mức đó; đảo chưa có trò nào ở mức đó thì không tính cho Huyền thoại / Thủy Thần
 const islLv = (k, suf) => ISL_GAMES[k].filter(g => BANK_ROWS[g + suf] > 0);
 const islWith = suf => ISL_GAMES.map((_, k) => islLv(k, suf).length ? k : -1).filter(k => k >= 0);
