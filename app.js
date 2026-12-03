@@ -607,9 +607,9 @@ BUILD['dan-y']=()=>{
     }
     const pool=X.order.filter(j=>!(j in G.at)).map(j=>`<button class="idea${G.sel===j?' sel':''}${G.shake===j?' shake':''}" data-act="x" data-op="pick" data-j="${j}" aria-pressed="${G.sel===j}">${esc(X.ideas[j].t)}</button>`).join('');
     const slot=s=>{const got=X.ideas.map((o,j)=>j).filter(j=>G.at[j]===s.k);
-      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}"><span class="sl">${s.l}</span>${nc&&s.k!=='trash'?'':`<span class="sq">${esc(s.q)}</span>`}${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Chạm để bỏ':'Chạm để đặt ý vào đây'}</span>`:''}</button>`};
+      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}"><span class="sl">${s.l}</span>${nc&&s.k!=='trash'?'':`<span class="sq">${esc(s.q)}</span>`}${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Thả ý lạc đề vào đây':'Thả ý vào đây'}</span>`:''}</button>`};
     $app.innerHTML=head+`<div class="board dy">${deBox}
-      ${nc?'<p class="ask">Mức Nâng cao: ô <b>không có câu hỏi gợi ý</b>. Tự nghĩ xem mỗi ô cần ý gì: tả bao quát trước, rồi đến chi tiết, hoạt động. Cẩn thận với những ý <b>nghe rất giống</b> nhưng lạc đề.</p>':`<p class="ask">Chạm một ý, rồi chạm vào ô gợi ý hợp với nó. Cẩn thận: có những ý <b>nghe rất giống</b> nhưng lạc đề, hãy bỏ vào <b>Ý lạc đề</b>.</p>`}
+      ${nc?'<p class="ask"><b>Kéo</b> từng ý thả vào ô. Mức Nâng cao: ô <b>không có câu hỏi gợi ý</b>. Tự nghĩ xem mỗi ô cần ý gì: tả bao quát trước, rồi đến chi tiết, hoạt động. Cẩn thận với những ý <b>nghe rất giống</b> nhưng lạc đề.</p>':`<p class="ask"><b>Kéo</b> một ý thả vào ô gợi ý hợp với nó (hoặc chạm ý rồi chạm ô). Cẩn thận: có những ý <b>nghe rất giống</b> nhưng lạc đề, hãy bỏ vào <b>Ý lạc đề</b>.</p>`}
       <div class="pool">${pool}</div>${msgHtml(G.msg)}
       <div class="slots">${[...X.slots,{k:'trash',l:'🗑 Ý lạc đề',q:`Ý không nói đúng ${X.obj} của đề này`}].map(slot).join('')}</div>
       ${nc?'':`<p class="fine">Các câu hỏi trong ô giống hệt phần “Gợi ý dàn bài” khi con viết đề này ở Phòng thi thử.</p>`}</div>`;
@@ -620,7 +620,7 @@ BUILD['dan-y']=()=>{
     if(d.op==='pick'){G.sel=G.sel===+d.j?null:+d.j;if(G.msg&&G.msg.k==='info')G.msg=null;return render()}
     if(G.sel==null){G.msg={k:'info',t:'Chạm vào một ý trước, rồi mới chạm vào ô.'};return render()}
     const j=G.sel,o=X.ideas[j],s=d.s;G.sel=null;G.at[j]=o.s;
-    if(o.s===s)G.msg={k:'info',t:`Đúng ô “${lbl(X,s)}”. Chạm ý tiếp theo nhé.`};
+    if(o.s===s)G.msg={k:'info',t:`Đúng ô “${lbl(X,s)}”. Kéo ý tiếp theo nhé.`};
     else{G.miss=true;G.fix.add(j);G.shake=j;
       const right=s!=='trash'?X.ideas.find(x=>x.s===s):null,rt=right?` Ý đúng cho ô “${lbl(X,s)}”: “${esc(right.t)}”`:'';
       G.msg={k:'bad',t:o.s==='trash'?`${esc(o.why)} Đây là ý lạc đề, cô bỏ giúp vào “Ý lạc đề”.${rt}`
@@ -1504,8 +1504,36 @@ async function saveComment(f){
   catch(e){msg.textContent=e.message}
 }
 
+/* Dàn ý tốc ký: kéo ý thả vào ô (chuột và cảm ứng, dùng pointer events). Chạm ý rồi chạm ô vẫn dùng được. */
+let DYD=null;
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.dy .idea[data-op="pick"]');if(!b||!G||e.button>0)return;
+  DYD={b,j:+b.dataset.j,x:e.clientX,y:e.clientY,ghost:null,over:null,id:e.pointerId};
+});
+document.addEventListener('pointermove',e=>{
+  const d=DYD;if(!d||e.pointerId!==d.id)return;
+  if(!d.ghost){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;
+    const r=d.b.getBoundingClientRect();d.ghost=d.b.cloneNode(true);d.ghost.className='idea dy-ghost';d.ghost.style.width=r.width+'px';
+    d.dx=d.x-r.left;d.dy=d.y-r.top;document.body.appendChild(d.ghost);d.b.classList.add('dragging');document.body.classList.add('dy-drag')}
+  e.preventDefault();
+  d.ghost.style.transform=`translate(${e.clientX-d.dx}px,${e.clientY-d.dy}px)`;
+  const el=document.elementFromPoint(e.clientX,e.clientY),s=el&&el.closest('.dy .slot');
+  if(s!==d.over){if(d.over)d.over.classList.remove('over');if(s)s.classList.add('over');d.over=s}
+  // kéo gần mép màn hình thì tự cuộn để tới các ô ở dưới
+  const H=window.innerHeight;if(e.clientY>H-60)window.scrollBy(0,14);else if(e.clientY<60)window.scrollBy(0,-14);
+},{passive:false});
+function dyDrop(e){
+  const d=DYD;if(!d||e.pointerId!==d.id)return;DYD=null;
+  if(!d.ghost)return;  // chỉ là chạm: để sự kiện click xử lý như cũ
+  d.ghost.remove();d.b.classList.remove('dragging');document.body.classList.remove('dy-drag');if(d.over)d.over.classList.remove('over');
+  window.dyNoClick=Date.now();
+  if(e.type==='pointerup'&&d.over&&G&&G.onAct){const prev=G.msg;G.sel=d.j;G.onAct({op:'put',s:d.over.dataset.s});xuJudge(prev)}
+}
+document.addEventListener('pointerup',dyDrop);document.addEventListener('pointercancel',dyDrop);
+
 /* ---------- Sự kiện ---------- */
 document.addEventListener('click',e=>{
+  if(window.dyNoClick&&Date.now()-window.dyNoClick<400)return;  // vừa kéo thả xong: bỏ cú click đi kèm
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='logout'){logout();return}
   if(a.startsWith('d-')){dashAct(a,b);return}
