@@ -567,13 +567,13 @@ BUILD['xep-doan']=()=>{
    Khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết. Cơ bản: Mở và Kết đặt sẵn, con ghép 4 nhịp giữa (có gợi ý trong ô).
    Nâng cao: con ghép cả 6 nhịp, không có gợi ý, mỗi nhịp 2 mảnh bẫy. Mỗi nhịp kiểm tra ngay như Xếp đoạn văn:
    chọn sai thì máy đặt mảnh đúng ("Cô sửa giúp") và giải thích. Một đoạn = 1 câu khi tính xu. */
-const CV_GEN={  // bẫy chung (cùng giọng văn với ngân hàng 01/12/2026), dùng khi đoạn không có bẫy riêng cho nhịp đó
-  mo:['Hôm ấy, cô giáo giao cho cả lớp một bài tập về nhà, và em phải ngồi viết về hai câu thơ này đến tận khuya.','Câu mở kể chuyện làm bài, chưa giới thiệu hai câu thơ và ấn tượng của em.'],
-  tim:['Hai câu thơ có thật nhiều từ ngữ hay và nhiều hình ảnh đẹp, đọc lên nghe rất êm tai.','Nói chung chung: nhịp Tìm phải gọi đúng biện pháp (so sánh, nhân hóa, điệp từ) hoặc chỉ ra từ ngữ đặc sắc.'],
-  thay:['Em đọc đi đọc lại nhiều lần nhưng không tưởng tượng ra được hình ảnh nào, chỉ thấy những con chữ trên trang giấy.','Nhịp Thấy phải tả lại hình ảnh, âm thanh hiện ra trong đầu em khi đọc thơ.'],
-  hieu:['Qua đó, em thấy hai câu thơ rất hay, rất đẹp và em rất thích hai câu thơ này.','Lời khen chung chung: nhịp Hiểu phải nói tác giả muốn ca ngợi, gửi gắm điều gì.'],
-  cam:['Đọc xong, em xúc động đến mức òa khóc nức nở suốt cả buổi tối, không sao nín được.','Cảm xúc quá đà, nghe không thật. Nhịp Cảm cần cảm xúc chân thành, vừa phải và có lý do.'],
-  ket:['Tóm lại, hai câu thơ đã sử dụng biện pháp tu từ rất hay và hiệu quả.','Câu kết chỉ nhắc lại nhịp Tìm. Câu kết cần đọng lại cảm xúc, suy nghĩ hoặc điều em mong muốn.']};
+const CV_GEN={  // bẫy chung (cùng cụm nối và độ dài với ngân hàng), dùng khi đoạn không có bẫy riêng cho nhịp đó
+  mo:['Hôm ấy, cô giáo giao cho cả lớp một bài tập về nhà khá khó, và em phải ngồi viết về hai câu thơ này đến tận khuya mới xong, mắt díp cả lại.','Câu mở kể chuyện làm bài, chưa giới thiệu hai câu thơ và ấn tượng của em.'],
+  tim:['Câu trả lời nằm ở chỗ hai câu thơ có thật nhiều từ ngữ hay và nhiều hình ảnh đẹp, đọc lên nghe rất êm tai, khiến ai đọc cũng thấy thích.','Nói chung chung: nhịp Tìm phải gọi đúng biện pháp (so sánh, nhân hóa, điệp từ) hoặc chỉ ra từ ngữ đặc sắc.'],
+  thay:['Theo những vần thơ ấy, em đọc đi đọc lại nhiều lần nhưng vẫn không tưởng tượng ra được hình ảnh nào, chỉ thấy những con chữ nằm im trên trang giấy.','Nhịp Thấy phải tả lại hình ảnh, âm thanh hiện ra trong đầu em khi đọc thơ.'],
+  hieu:['Bức tranh ấy giúp em hiểu rằng hai câu thơ rất hay, rất đẹp, và em rất thích hai câu thơ này vì đọc lên nghe thật êm tai.','Lời khen chung chung: nhịp Hiểu phải nói tác giả muốn ca ngợi, gửi gắm điều gì.'],
+  cam:['Hiểu được điều đó, em xúc động đến mức òa khóc nức nở suốt cả buổi tối, không sao nín được, đến nỗi cả nhà phải dỗ dành mãi.','Cảm xúc quá đà, nghe không thật. Nhịp Cảm cần cảm xúc chân thành, vừa phải và có lý do.'],
+  ket:['Tóm lại, hai câu thơ đã sử dụng biện pháp tu từ rất hay và hiệu quả, giúp câu thơ thêm sinh động, hấp dẫn người đọc.','Câu kết chỉ nhắc lại nhịp Tìm. Câu kết cần đọng lại cảm xúc, suy nghĩ hoặc điều em mong muốn.']};
 const CV_HINT={mo:'Giới thiệu hai câu thơ và ấn tượng chung',tim:'Tác giả dùng biện pháp gì, từ ngữ nào hay?',thay:'Em tưởng tượng thấy hình ảnh gì?',hieu:'Tác giả muốn nói điều gì, gửi tình cảm gì?',cam:'Em cảm thấy thế nào, vì sao?',ket:'Khẳng định lại, em mong muốn hay hứa điều gì?'};
 const CV_OK={mo:'Câu mở giới thiệu câu thơ và ấn tượng chung.',tim:'Nhịp Tìm gọi đúng biện pháp, từ ngữ đặc sắc.',thay:'Nhịp Thấy nói hình ảnh hiện ra trong đầu em.',hieu:'Nhịp Hiểu nói điều tác giả muốn gửi gắm.',cam:'Nhịp Cảm nói cảm xúc thật của em, có lý do.',ket:'Câu kết khẳng định lại và nói điều em mong muốn.'};
 const CV_ALL=['mo','tim','thay','hieu','cam','ket'];
