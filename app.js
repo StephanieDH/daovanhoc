@@ -11,7 +11,6 @@ const ISLANDS=[
 ];
 // trò sắp có của Đảo Cảm thụ: chỉ hiện thẻ "Sắp có" trên bản đồ, chưa vào GAMES
 const SOON=[
- {is:5,name:'Mở khóa bí mật',nh:['hieu'],skill:'Lắp 3 mảnh: biện pháp, hình ảnh, tác dụng để mở bí mật: câu thơ hay ở đâu.'},
  {is:5,name:'Cập bến cảm xúc',nh:['cam'],skill:'Lái thuyền cập đúng bến: cảm xúc thật, đúng mức, có lý do.'},
  {is:5,name:'Phòng khám bạn Gà',nh:['soat'],skill:'Khám đoạn cảm thụ của bạn Gà: thiếu nhịp, nhầm biện pháp, cảm xúc lệch.'}
 ];
@@ -19,7 +18,7 @@ const SOON=[
 const NHIP={mo:'Mở',tim:'Tìm',thay:'Thấy',hieu:'Hiểu',cam:'Cảm',ket:'Kết',soat:'Soát lỗi'};
 const nhTag=k=>`<i class="nh k-${k==='mo'||k==='ket'?'mk':k}">${NHIP[k]}</i>`;
 const nhs=g=>g.nh?`<div class="nhs">${g.nh.map(nhTag).join('')}</div>`:'';
-const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y','tho-lan']);
+const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y','tho-lan','mo-khoa']);
 // thứ tự thẻ trò (cả thẻ "Sắp có") trên trang đảo
 const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà']};
 const GAMES=[
@@ -47,11 +46,12 @@ const GAMES=[
  {id:'chinh-ta',is:3,name:'Thợ săn chính tả',skill:'Bắt lỗi l/n, s/x, tr/ch, dấu hỏi/ngã và viết hoa.'},
  {id:'doc-hieu',is:4,name:'Đọc hiểu nhanh',skill:'Đọc đoạn văn, đoạn thơ ngắn và trả lời câu hỏi như trong đề thi.'},
  {id:'tho-lan',is:5,name:'Thợ lặn tìm ngọc',nh:['tim'],skill:'Lặn vào câu văn, mò ra từ ngữ “đắt” nhất, đáng giá nhất, rồi soi xem vì sao nó hay.'},
+ {id:'mo-khoa',is:5,name:'Mở khóa bí mật',nh:['hieu'],skill:'Mở 3 ổ khóa: biện pháp, hình ảnh, tác dụng để tìm ra bí mật: câu văn hay ở đâu.'},
  {id:'bac-cau',is:5,name:'Bắc cầu vồng',nh:['mo','tim','thay','hieu','cam','ket'],skill:'Đi từ chân cầu Mở, qua 4 sắc cầu vồng, tới chân cầu Kết: thành đoạn văn cảm nhận hoàn chỉnh.'}
 ];
 const MIXED=(()=>{const by=ISLANDS.map((_,k)=>GAMES.filter(g=>g.is===k)),out=[];for(let r=0;out.length<GAMES.length;r++)by.forEach(a=>{if(a[r])out.push(a[r])});return out})();
 /* Số câu mỗi lượt chơi */
-const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5,'dan-y':3,'tho-lan':5};
+const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5,'dan-y':3,'tho-lan':5,'mo-khoa':4};
 const QUIZ_N=6;
 
 const $app=document.getElementById('app');
@@ -790,6 +790,49 @@ BUILD['tho-lan']=()=>{
     const j=+d.j,o=G.opts[j];if(!o)return;
     if(o.ok){G.done=true;G.bag.push(nc?R[2]:tlGem(R[0]));G.msg={k:'ok',t:esc(nc?R[4]:R[3])}}
     else{G.miss=true;G.tried.push(j);G.msg={k:'bad',t:esc(o.why)}}
+    render()};
+  G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
+};
+
+/* ---------- Mở khóa bí mật (Đảo Cảm thụ, nhịp Hiểu) ----------
+   Mở lần lượt 3 ổ khóa: Biện pháp, Hình ảnh, Tác dụng; mở đủ thì ba mảnh ghép thành câu nhịp Hiểu.
+   Nâng cao: câu có hai biện pháp, ổ dành cho một hình ảnh; chìa gần đúng (≈) là của biện pháp còn lại. */
+const MK_BP={ss:'So sánh',nh:'Nhân hóa',dn:'Điệp từ, điệp ngữ'};
+const MK_ASK2={ss:'cái gì được so sánh với cái gì?',nh:'sự vật nào được tả như con người?',dn:'từ ngữ nào được lặp lại?'};
+const MK_GEN='Làm câu văn sinh động, hấp dẫn hơn.~Câu này đúng với mọi câu văn có biện pháp tu từ. Chìa đúng phải nói rõ hình ảnh hiện ra thế nào.';
+const mkMark=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="pearl">$1</span>');
+const mkHieu=s=>esc(s).replace(/\[([^\]]+)\]/g,'<u>$1</u>');
+const mkOpts=(ok,bad)=>shuffle([{t:ok,ok:true},...bad.split('^').filter(Boolean).map(x=>{const [t,why]=x.split('~');return {t:t.replace(/^≈/,''),why,weak:t.startsWith('≈')}})]);
+BUILD['mo-khoa']=()=>{
+  const nc=LV==='-nc';
+  G.qsx=pickK(qrows('mo-khoa'),PER['mo-khoa']);G.n=G.qsx.length;G.keys=0;
+  const init=()=>{G.k=0;G.tried=[];G.miss=false;G.done=false;const R=G.qsx[G.i];if(!R)return;
+    G.locks=[['ss','nh','dn'].map(b=>({t:MK_BP[b],ok:b===R[2],b,weak:nc&&b===R[11]})),mkOpts(R[4],R[5]),mkOpts(R[7],R[8]+'^'+MK_GEN)]};
+  init();
+  const lt=(R,k)=>k===1&&R[2]==='dn'?'Từ ngữ lặp':['Biện pháp','Hình ảnh','Tác dụng'][k];
+  const keyBag=()=>`<div class="bag">Chìa khóa: ${Array.from({length:G.n},(_,j)=>`<i class="gem key${j<G.keys?'':' off'}">🗝️</i>`).join('')}</div>`;
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const R=G.qsx[G.i],lab=[MK_BP[R[2]],R[3],R[6]];
+    const locks=[0,1,2].map(k=>{const ok=k<G.k||G.done,now=k===G.k&&!G.done;
+      return `<div class="lock${ok?' ok':now?' now':''}"><span class="ln">${k+1}</span><span class="lt">${lt(R,k)}</span><span class="lval">${ok?esc(lab[k])+' ✓':now?'?':'🔒'}</span></div>`}).join('');
+    const head=G.done?'🔓 Bí mật đã mở!':nc?`🔐 Câu có <b>hai</b> biện pháp. Các ổ này dành cho: <b>${esc(R[12])}</b>.`:'🔐 Rương bí mật: câu văn hay ở đâu?';
+    const ask=['tác giả dùng biện pháp gì?',MK_ASK2[R[2]],'hình ảnh ấy giúp em thấy điều gì?'][G.k];
+    const opts=G.locks[G.k]||[];
+    const body=`<div class="sentence poem">${G.k>0||G.done?mkMark(R[0]):esc(R[0].replace(/\*/g,''))}<div class="by">${esc(R[1])}</div></div>
+      <div class="chest${G.done?' open':''}"><div class="ch-h">${head}</div>${locks}</div>
+      ${G.done?msgHtml(G.msg)+`<div class="tim-card hieu"><div class="lb">${nhTag('hieu')} Ba mảnh ghép thành câu cảm thụ</div>${mkHieu(R[9])}</div>`+keyBag()
+        :`<p class="ask">Chọn chìa mở ổ <b>${G.k+1} · ${lt(R,G.k)}</b>: ${ask}${nc&&G.k>0?' Có chìa gần đúng, đọc kĩ nhé!':''}</p>
+        <div class="opts${G.k===0?'':' col'}">${opts.map((o,j)=>{const x=G.tried.includes(j);return `<button class="opt${x?(o.weak?' weak':' bad'):''}" data-act="x" data-j="${j}"${x?' disabled':''}>🗝️ ${esc(o.t)}</button>`}).join('')}</div>${G.msg&&!G.msg.s1?msgHtml(G.msg):''}`}`;
+    $app.innerHTML=bar(G.g,`Câu ${G.i+1}/${G.n}`)+`<div class="board">${body}${G.done?nextBtn(G.i+1>=G.n,'Câu tiếp theo'):''}</div>`;
+  };
+  G.onAct=d=>{if(G.done)return;const R=G.qsx[G.i],o=(G.locks[G.k]||[])[+d.j];if(!o||G.tried.includes(+d.j))return;
+    if(o.ok){G.tried=[];G.k++;
+      if(G.k>=3){G.done=true;G.keys++;G.msg={k:'ok',t:'Rương đã mở. Bé đọc to câu cảm thụ ghép từ ba mảnh nhé.'}}
+      else G.msg={k:'ok',t:'',s1:true}}  // s1: tin nhắn tính xu khi mở ổ, không hiện (ổ khóa đã đổi màu)
+    else{G.miss=true;G.tried.push(+d.j);
+      if(G.k===0)G.msg=o.weak?{k:'weak',t:`Câu có dùng phép ${MK_BP[o.b].toLowerCase()}, nhưng ổ này dành cho ${esc(R[12])}. ${esc(R[10])}`}:{k:'bad',t:`Chưa phải ${MK_BP[o.b].toLowerCase()}. ${esc(R[10])}`};
+      else G.msg={k:o.weak?'weak':'bad',t:esc(o.why)}}
     render()};
   G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
 };

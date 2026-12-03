@@ -483,6 +483,18 @@ mark.m-lk{background:var(--manner-bg);color:var(--manner)}
 .bag{font-weight:800;color:var(--muted);font-size:.85rem;display:flex;gap:6px;align-items:center}
 .gem{font-style:normal;color:var(--tho);font-size:1.1rem}.gem.off{color:var(--line)}
 .blank.tl{min-width:70px;border-bottom:3px solid var(--tho);color:var(--tho);text-align:center}
+/* Mở khóa bí mật */
+.chest{border:2px solid var(--manner);background:var(--manner-bg);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.chest.open{border-color:var(--ok);background:var(--ok-soft)}
+.ch-h{font-weight:800;color:var(--manner);font-size:.9rem}.chest.open .ch-h{color:var(--ok)}
+.lock{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px dashed var(--line);border-radius:10px;padding:5px 10px;font-weight:700;font-size:.88rem;color:var(--muted)}
+.lock .ln{width:20px;height:20px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:.72rem;flex:none}
+.lock .lt{flex:none;min-width:70px}.lock .lval{margin-left:auto;text-align:right}
+.lock.now{border:2px solid var(--manner);color:var(--manner)}.lock.now .ln{background:var(--manner);color:var(--card)}
+.lock.ok{border-style:solid;border-color:var(--ok);color:var(--ok)}.lock.ok .ln{background:var(--ok);color:var(--card)}
+.tim-card.hieu{border-left-color:var(--manner);background:var(--manner-bg)}.tim-card.hieu .lb{color:var(--manner)}
+.tim-card.hieu u{text-decoration:none;border-bottom:2px solid var(--manner)}
+.gem.key.off{opacity:.25;filter:grayscale(1)}
 .opts.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fine-cmp{font-size:.9rem;color:var(--muted);border-left:3px solid var(--tim);padding:6px 12px;margin-top:10px}
 @media(max-width:600px){.opts.two{grid-template-columns:1fr}}
@@ -605,6 +617,7 @@ mark.m-lk{background:var(--manner-bg);color:var(--manner)}
 <script src="data/cam-thu-cau-vong.js"></script>
 <script src="data/tu-tu-diep-ngu.js"></script>
 <script src="data/cam-thu-tho-lan.js"></script>
+<script src="data/cam-thu-mo-khoa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
