@@ -291,7 +291,7 @@ function renderEnd(){
   const gain=Math.max(0,st-Math.max(best[G.g.id]||0,(((xu&&xu.stats&&xu.stats.starPaid)||{})[G.g.id])||0));
   if(gain&&!isStaff())xuAdd(gain*XU.star,`Thêm ${gain} sao mới (kỷ lục ${st} sao)`,true);
   G.ended=true;const lines=groupLines(G.xuLines),delta=G.xu,gid=G.g.id;
-  const lst=(G.g.l3?L3G():G.g.nc?NCG():GAMES).filter(x=>x.is===G.g.is),idx=lst.findIndex(x=>x.id===G.g.id),nx=lst[idx+1];
+  const lst=(G.g.l3?L3G():G.g.nc?NCG():GAMES).filter(x=>x.is===G.g.is).sort((a,b)=>{const o=ISL_ORDER[G.g.is];return o?o.indexOf(a.name)-o.indexOf(b.name):0}),idx=lst.findIndex(x=>x.id===G.g.id),nx=lst[idx+1];
   $app.innerHTML=bar(G.g)+`<div class="board end">
     <div class="stamp"><span><span class="big">${st}</span>sao</span></div>${stars(st,true)}
     <h2>Hoàn thành “${G.g.name}”!</h2>
