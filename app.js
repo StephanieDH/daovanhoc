@@ -607,11 +607,11 @@ BUILD['dan-y']=()=>{
     }
     const pool=X.order.filter(j=>!(j in G.at)).map(j=>`<button class="idea${G.sel===j?' sel':''}${G.shake===j?' shake':''}" data-act="x" data-op="pick" data-j="${j}" aria-pressed="${G.sel===j}">${esc(X.ideas[j].t)}</button>`).join('');
     const slot=s=>{const got=X.ideas.map((o,j)=>j).filter(j=>G.at[j]===s.k);
-      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}"><span class="sl">${s.l}</span>${nc&&s.k!=='trash'?'':`<span class="sq">${esc(s.q)}</span>`}${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Thả ý lạc đề vào đây':'Thả ý vào đây'}</span>`:''}</button>`};
+      return `<button class="slot${G.sel!=null?' now':''}${s.k==='trash'?' trash':''}" data-act="x" data-op="put" data-s="${s.k}">${s.l?`<span class="sl">${s.l}</span>`:''}${nc&&s.k!=='trash'?'':`<span class="sq">${esc(s.q)}</span>`}${got.map(j=>`<span class="chipx${G.fix.has(j)?' fixd':''}">${s.k==='trash'?'<s>':''}${esc(X.ideas[j].t)}${s.k==='trash'?'</s>':''}</span>`).join('')}${s.k==='trash'||!got.length?`<span class="drop">${s.k==='trash'?'Thả ý lạc đề vào đây':'Thả ý vào đây'}</span>`:''}</button>`};
     $app.innerHTML=head+`<div class="board dy">${deBox}
       ${nc?'<p class="ask"><b>Kéo</b> từng ý thả vào ô. Mức Nâng cao: ô <b>không có câu hỏi gợi ý</b>. Tự nghĩ xem mỗi ô cần ý gì: tả bao quát trước, rồi đến chi tiết, hoạt động. Cẩn thận với những ý <b>nghe rất giống</b> nhưng lạc đề.</p>':`<p class="ask"><b>Kéo</b> một ý thả vào ô gợi ý hợp với nó (hoặc chạm ý rồi chạm ô). Cẩn thận: có những ý <b>nghe rất giống</b> nhưng lạc đề, hãy bỏ vào <b>Ý lạc đề</b>.</p>`}
       <div class="pool">${pool}</div>${msgHtml(G.msg)}
-      <div class="slots">${[...X.slots,{k:'trash',l:'🗑 Ý lạc đề',q:`Ý không nói đúng ${X.obj} của đề này`}].map(slot).join('')}</div>
+      <div class="dysecs">${[['Mở',X.slots.filter(t=>t.k==='mo').map(t=>({...t,l:''}))],['Thân',X.slots.filter(t=>/^\d$/.test(t.k)).map(t=>({...t,l:DY_NUM[+t.k-1]}))],['Kết',X.slots.filter(t=>t.k==='ket').map(t=>({...t,l:''}))],['🗑 Ý lạc đề',[{k:'trash',l:'',q:`Ý không nói đúng ${X.obj} của đề này`}]]].map(([h,ss])=>`<section class="dysec${ss[0].k==='trash'?' trash':''}"><h4>${h}</h4><div class="slots${ss.length>1?' many':''}">${ss.map(slot).join('')}</div></section>`).join('')}</div>
       ${nc?'':`<p class="fine">Các câu hỏi trong ô giống hệt phần “Gợi ý dàn bài” khi con viết đề này ở Phòng thi thử.</p>`}</div>`;
     G.shake=null;
   };
