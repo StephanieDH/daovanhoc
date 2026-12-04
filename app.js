@@ -570,6 +570,12 @@ BUILD['xep-doan']=()=>{
 const DY_TL={cay:'Văn tả cây',vat:'Văn tả con vật',nguoi:'Văn tả người',canh:'Văn tả cảnh',dovat:'Văn tả đồ vật',ykien:'Nêu ý kiến',ke:'Văn kể chuyện',camxuc:'Bày tỏ cảm xúc',gioithieu:'Giới thiệu'};
 const DY_NUM='①②③④⑤⑥';
 let DY_DE=null;  // đề con bấm "Viết bài này ở Phòng thi thử"
+// đề Dàn ý ghép cùng mức với Phòng thi thử: Cơ bản ↔ thi-thu, Nâng cao ↔ thi-thu-nc, Thử thách ↔ thi-thu-tt
+const dyRow=de=>{for(const k of ['thi-thu','thi-thu-nc','thi-thu-tt']){const r=bank(k).map(x=>x.split('|')).find(x=>x[0]===de);if(r)return {k,r}}return null};
+function dyGo(de){const k='thi-thu'+(G.g.l3?'-tt':G.g.nc?'-nc':''),r=bank(k).map(x=>x.split('|')).find(x=>x[0]===de),f=r&&{k,r};
+  // không có đề này ở Phòng thi thử: báo lỗi, không tự mở đề khác
+  if(!f){G.msg={k:'bad',t:'Đề này chưa có trong Phòng thi thử nên chưa viết được. Em báo bố mẹ hoặc thầy cô nhé.'};return render()}
+  DY_DE=de;clearInterval(window.dyTick);location.hash=f.k}
 BUILD['dan-y']=()=>{
   if(LV==='-tt')return dyTT();
   const nc=LV==='-nc';  // Nâng cao: ô không hiện câu hỏi gợi ý; xong đề mới hiện để đối chiếu
@@ -616,7 +622,7 @@ BUILD['dan-y']=()=>{
     G.shake=null;
   };
   G.onAct=d=>{const X=G.paras[G.i];
-    if(d.op==='write'){DY_DE=X.de;clearInterval(window.dyTick);location.hash='thi-thu';return}
+    if(d.op==='write'){dyGo(X.de);return}
     if(d.op==='pick'){G.sel=G.sel===+d.j?null:+d.j;if(G.msg&&G.msg.k==='info')G.msg=null;return render()}
     if(G.sel==null){G.msg={k:'info',t:'Chạm vào một ý trước, rồi mới chạm vào ô.'};return render()}
     const j=G.sel,o=X.ideas[j],s=d.s;G.sel=null;G.at[j]=o.s;
@@ -652,7 +658,7 @@ function dyTT(){
       body=`<div class="tlres"><div class="tlsc">Cô Chấm AI: ${String(R.score).replace('.',',')} / 3 ý</div>${yh}${R.tong?`<p class="aitong">${esc(R.tong)}</p>`:''}</div>
         <p class="ask">Dàn ý của em, kèm câu hỏi gợi ý để đối chiếu:</p>
         <div class="outline">${X.slots.map(s=>`<div class="ol"><b>${s.l}</b><ul><li>${esc(G.txt[s.k]||'')}<div class="gq">↳ ${esc(s.q)}</div></li></ul></div>`).join('')}</div>
-        <div class="actions"><button class="${G.i+1>=G.n?'primary':'ghost'}" data-act="next">${G.i+1>=G.n?'Xem kết quả':'Đề tiếp theo'}</button><button class="${G.i+1>=G.n?'ghost':'primary'}" data-act="x" data-op="write">✍️ Viết bài này ở Phòng thi thử</button></div>`}
+        ${msgHtml(G.msg)}<div class="actions"><button class="${G.i+1>=G.n?'primary':'ghost'}" data-act="next">${G.i+1>=G.n?'Xem kết quả':'Đề tiếp theo'}</button><button class="${G.i+1>=G.n?'ghost':'primary'}" data-act="x" data-op="write">✍️ Viết bài này ở Phòng thi thử</button></div>`}
     else body=`<p class="ask">Tự viết dàn ý: mỗi ô <b>một ý ngắn</b> (một câu hoặc một cụm từ). Cô Chấm AI sẽ xem ý có đúng đề, đúng chỗ, cụ thể không.</p>
         <div class="tt-dy">${X.slots.map(s=>`<label><span class="sl">${s.l}</span>${G.hint?`<span class="gq">↳ ${esc(s.q)}</span>`:''}<textarea rows="2" data-k="${s.k}" placeholder="Ý ${s.l}…"${G.wait?' disabled':''}>${esc(G.txt[s.k]||'')}</textarea></label>`).join('')}</div>
         ${G.err?`<div class="msg weak"><span>${esc(G.err)}</span></div>`:''}
@@ -662,7 +668,7 @@ function dyTT(){
     $app.querySelectorAll('.tt-dy textarea').forEach(t=>t.addEventListener('input',()=>{G.txt[t.dataset.k]=t.value}));
   };
   G.onAct=async d=>{const X=G.paras[G.i];if(!X)return;
-    if(d.op==='write'){DY_DE=X.de;location.hash='thi-thu';return}
+    if(d.op==='write'){dyGo(X.de);return}
     if(d.op==='hint'){G.hint=true;return render()}
     if(d.op!=='send'||G.wait||G.res)return;
     const miss=X.slots.filter(s=>(G.txt[s.k]||'').trim().length<4);
@@ -923,7 +929,7 @@ BUILD['thi-thu']=()=>{
   G.newDe=()=>{const sub=new Set((essays||[]).map(e=>e.de)),fresh=all.filter(r=>!sub.has(r[0])),pool=fresh.length?fresh:all;const [de,min,max,needs]=pool[Math.floor(Math.random()*pool.length)];G.de={de,min:+min,max:+max,needs:needs.split(',').filter(k=>NEED[k])};G.text='';G.hintOpen=false;G.usedHint=false};
   G.newDe();
   // đến từ Dàn ý tốc ký: mở đúng đề đó, mở sẵn gợi ý dàn bài
-  if(DY_DE){const r=all.find(x=>x[0]===DY_DE);DY_DE=null;if(r){const [de,min,max,needs]=r;G.de={de,min:+min,max:+max,needs:needs.split(',').filter(k=>NEED[k])};G.hintOpen=true;G.usedHint=true}}
+  if(DY_DE){const f=dyRow(DY_DE),r=f&&f.r;DY_DE=null;if(r){const [de,min,max,needs]=r;G.de={de,min:+min,max:+max,needs:needs.split(',').filter(k=>NEED[k])};G.hintOpen=true;G.usedHint=true}}
   G.view=()=>{
     const D=G.de;
     $app.innerHTML=bar(G.g)+`<div class="board">
