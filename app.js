@@ -701,7 +701,8 @@ const CV_HINT={mo:'Giới thiệu hai câu thơ và ấn tượng chung',tim:'T�
 const CV_OK={mo:'Câu mở giới thiệu câu thơ và ấn tượng chung.',tim:'Nhịp Tìm gọi đúng biện pháp, từ ngữ đặc sắc.',thay:'Nhịp Thấy nói hình ảnh hiện ra trong đầu em.',hieu:'Nhịp Hiểu nói điều tác giả muốn gửi gắm.',cam:'Nhịp Cảm nói cảm xúc thật của em, có lý do.',ket:'Câu kết khẳng định lại và nói điều em mong muốn.'};
 const CV_ALL=['mo','tim','thay','hieu','cam','ket'];
 BUILD['bac-cau']=()=>{
-  const nc=!!G.g.nc,steps=nc?CV_ALL:['tim','thay','hieu','cam'];
+  const nc=!!(G.g.nc||G.g.l3),  // Thử thách: đủ 6 nhịp như Nâng cao, bẫy riêng mọi nhịp
+  steps=nc?CV_ALL:['tim','thay','hieu','cam'];
   G.paras=pickK(qrows('bac-cau'),PER['bac-cau']).map(([poem,by,...f])=>{const X={poem,by,traps:{}};CV_ALL.forEach((k,j)=>X[k]=f[j]);
     (f[6]||'').split('^').filter(Boolean).forEach(t=>{const [k,s,w]=t.split('~');(X.traps[k]=X.traps[k]||[]).push({t:s,why:w})});return X});
   G.n=G.paras.length;
@@ -807,7 +808,7 @@ const tlChunks=s=>s.split('#').map(l=>l.split('/').map(c=>c.trim()).filter(Boole
 const tlGem=s=>(s.match(/\*([^*]+)\*/)||[])[1]||'';
 const tlMark=(s,cls)=>esc(s.replace(/\s*\/\s*/g,' ').replace(/\s*#\s*/g,'\n')).replace(/\*([^*]+)\*/g,`<span class="${cls}">$1</span>`).replace(/\n/g,'<br>');
 BUILD['tho-lan']=()=>{
-  const nc=LV==='-nc';
+  const nc=LV!=='';  // Nâng cao và Thử thách dùng chung dạng điền chỗ trống (Thử thách: 3 hòn sỏi)
   G.qsx=pickK(qrows('tho-lan'),PER['tho-lan']);G.n=G.qsx.length;G.bag=[];
   const init=()=>{G.ph=0;G.tried=[];G.miss=false;G.done=false;const R=G.qsx[G.i];if(!R)return;
     if(nc)G.opts=shuffle([{t:R[2],ok:true},...R[3].split('^').map(x=>{const [t,why]=x.split('~');return {t,why}})]);
@@ -822,7 +823,7 @@ BUILD['tho-lan']=()=>{
     if(nc){const [s,by,gem]=R,P=s.split('___');
       const fill=esc(P[0])+(G.done?`<span class="pearl">${esc(gem)}</span>`:'<span class="blank tl">?</span>')+esc(P.slice(1).join('___'));
       body=`<div class="steps2"><span class="st ${G.done?'ok':'now'}">Chọn ngọc đặt vào chỗ trống${G.done?' ✓':''}</span></div>
-        ${G.done?'':'<p class="ask">Cả ba từ đều đặt vừa chỗ trống. Chạm vào <b>viên ngọc</b>: từ gợi hình ảnh, âm thanh rõ nhất.</p>'}
+        ${G.done?'':`<p class="ask">Cả ${G.opts.length===4?'bốn':'ba'} từ đều đặt vừa chỗ trống. Chạm vào <b>viên ngọc</b>: từ gợi hình ảnh, âm thanh rõ nhất.</p>`}
         <div class="sentence poem">${fill}<div class="by">${esc(by)}</div></div>${G.done?'':optBtns()}${msgHtml(G.msg)}${G.done?bagHtml():''}`}
     else{const [s,by,soi,,,,tim]=R,gem=tlGem(s);
       const st=`<div class="steps2"><span class="st ${G.ph>0?'ok':'now'}">1 · Lặn tìm ngọc${G.ph>0?' ✓':''}</span><span class="st ${G.done?'ok':G.ph===1?'now':''}">2 · Soi ngọc${G.done?' ✓':''}</span></div>`;
@@ -859,7 +860,7 @@ const mkMark=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="pearl">$1</span>');
 const mkHieu=s=>esc(s).replace(/\[([^\]]+)\]/g,'<u>$1</u>');
 const mkOpts=(ok,bad)=>shuffle([{t:ok,ok:true},...bad.split('^').filter(Boolean).map(x=>{const [t,why]=x.split('~');return {t:t.replace(/^≈/,''),why,weak:t.startsWith('≈')}})]);
 BUILD['mo-khoa']=()=>{
-  const nc=LV==='-nc';
+  const nc=LV!=='';  // Nâng cao và Thử thách: câu hai biện pháp, có chìa gần đúng
   G.qsx=pickK(qrows('mo-khoa'),PER['mo-khoa']);G.n=G.qsx.length;G.keys=0;
   const init=()=>{G.k=0;G.tried=[];G.miss=false;G.done=false;const R=G.qsx[G.i];if(!R)return;
     G.locks=[['ss','nh','dn'].map(b=>({t:MK_BP[b],ok:b===R[2],b,weak:nc&&b===R[11]})),mkOpts(R[4],R[5]),mkOpts(R[7],R[8]+'^'+MK_GEN)]};
