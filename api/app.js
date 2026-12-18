@@ -134,7 +134,7 @@ const essaySentences = t => String(t || '').split(/[.!?…]+/).filter(z => z.tri
 function addXu(x, n) { if (wroteToday(x)) { x.total = Math.max(0, (x.total || 0) + n); x.peak = Math.max(x.peak || 0, x.total); } else { const d = vnDay(); x.jar = { ...(x.jar || {}) }; x.jar[d] = Math.max(0, (x.jar[d] || 0) + n); } }
 const goalLeft = x => 3 - (x.gdone && x.gdone.day === vnDay() ? x.gdone.n : 0);
 const xuOut = x => { x = x || {}; return { total: x.total || 0, jar: jarValue(x), wrote: wroteToday(x), goal: x.goal || null, goalLeft: goalLeft(x), peak: x.peak || 0, gifts: giftsOf(x), req: (x.req || []).slice(-50), streak: dayStreak(x.days || [], vnDay()),
-  stats: { solved: x.solved || {}, tried: x.tried || {}, maxStreak: x.maxStreak || 0, perfect: pfCount(x), bestRound: x.bestRound || {}, starPaid: x.starPaid || {}, bestDays: bestRun(x.days) }, paid: x.paid || [], adj: (x.adj || []).slice(-50) }; };
+  stats: { solved: x.solved || {}, tried: x.tried || {}, maxStreak: x.maxStreak || 0, perfect: pfCount(x), bestRound: x.bestRound || {}, starPaid: x.starPaid || {}, bestDays: bestRun(x.days) }, paid: x.paid || [], adj: (x.adj || []).slice(-50), owner: !!x.owner }; };
 // Thưởng xu khi mở khóa huy hiệu (mỗi huy hiệu một lần). Danh sách huy hiệu do trình duyệt tính; máy chủ giữ mức thưởng.
 // số lượt hoàn hảo hợp lệ: dữ liệu cũ (chưa dọn) tính tối đa 5
 const pfCount = x => x.perfectV ? (x.perfect || 0) : Math.min(5, x.perfect || 0);
@@ -191,6 +191,10 @@ function earned(id, p) {
   return false;
 }
 const canKid = (me, code) => me.role === "teacher" || me.role === "admin" || (me.role === "parent" && (me.kids || []).includes(code));
+// Quà và chỉnh xu: Admin luôn được; phụ huynh chỉ khi là phụ huynh phụ trách đã gán (xu.owner) và bé vẫn trong danh sách con. Thầy cô chỉ xem.
+const PAR_XU_MAX = 2000;
+const GIFT_DENY = "Chỉ phụ huynh phụ trách quà của bé (hoặc Admin) làm được việc này.";
+const canGift = (me, code, p) => me.role === "admin" || (me.role === "parent" && (me.kids || []).includes(code) && !!(p && p.xu && p.xu.owner) && p.xu.owner === me.login);
 function report(st, p, withLink) {
   const o = { code: st.code, name: st.name || st.code, active: !!st.active, best: (p && p.best) || {}, essays: essaysOut(p && p.essays), xu: xuOut(p && p.xu), updated: (p && p.updated_at) || null };
   if (withLink) o.plink = st.ptoken && !st.poff ? st.ptoken : null;
@@ -525,34 +529,50 @@ async function handle(req, res) {
     p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
   }
   if (a === "gift.decide") {
-    const me = need(await who(req), ["teacher", "admin", "parent"]);
-    const code = String(body.code || "").toUpperCase(); if (!canKid(me, code)) bad("Tài khoản này không xem được học sinh này.", 403);
-    const p = await prog(code), x = { ...(p.xu || {}) }, r = (x.req || []).find(z => z.id === String(body.id || ""));
+    const me = need(await who(req), ["admin", "parent"]);
+    const code = String(body.code || "").toUpperCase();
+    const p = await prog(code); if (!canGift(me, code, p)) bad(GIFT_DENY, 403);
+    const x = { ...(p.xu || {}) }, r = (x.req || []).find(z => z.id === String(body.id || ""));
     if (!r) bad("Không tìm thấy yêu cầu đổi quà.", 404); if (r.status !== "pending") bad("Yêu cầu này đã được xử lí.");
     r.status = body.ok ? "given" : "refused"; r.by = me.name; r.doneAt = new Date().toISOString();
     if (!body.ok) x.total = (x.total || 0) + r.m;   // hoàn lại xu
     p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
   }
-  // Admin cộng/trừ xu trực tiếp (bắt buộc ghi lý do; bé thấy lý do trên Kệ quà). Vào thẳng tổng: không vào hũ, không nhân hệ số, không tính huy hiệu.
+  // Admin hoặc phụ huynh phụ trách cộng/trừ xu trực tiếp (bắt buộc ghi lý do; bé thấy lý do trên Kệ quà). Phụ huynh tối đa ±PAR_XU_MAX mỗi lần.
+  // Vào thẳng tổng: không vào hũ, không nhân hệ số, không tính huy hiệu.
   if (a === "xu.adjust") {
-    const me = need(await who(req), ["admin"]);
+    const me = need(await who(req), ["admin", "parent"]);
     const code = String(body.code || "").toUpperCase();
     if (!(await kvList("students")).some(s => s && s.code === code)) bad("Không tìm thấy học sinh này.", 404);
     const n = parseInt(body.n, 10), why = String(body.why || "").trim().slice(0, 120);
-    if (!n || Math.abs(n) > 100000) bad("Số xu phải khác 0 và không quá 100.000.");
+    const cap = me.role === "parent" ? PAR_XU_MAX : 100000;
+    if (!n || Math.abs(n) > cap) bad(`Số xu phải khác 0 và không quá ${cap.toLocaleString("vi-VN")}.`);
     if (!why) bad("Cần ghi lý do chỉnh xu.");
-    const p = await prog(code), x = { ...(p.xu || {}) };
+    const p = await prog(code); if (!canGift(me, code, p)) bad(GIFT_DENY, 403);
+    const x = { ...(p.xu || {}) };
     x.total = Math.max(0, (x.total || 0) + n); if (n > 0) x.peak = Math.max(x.peak || 0, x.total);
     x.adj = [...(Array.isArray(x.adj) ? x.adj : []), { at: new Date().toISOString(), n, why, by: me.name, total: x.total }].slice(-50);
     p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
   }
   if (a === "gift.set") {
-    const me = need(await who(req), ["teacher", "admin", "parent"]);
-    const code = String(body.code || "").toUpperCase(); if (!canKid(me, code)) bad("Tài khoản này không xem được học sinh này.", 403);
+    const me = need(await who(req), ["admin", "parent"]);
+    const code = String(body.code || "").toUpperCase();
+    if (!canGift(me, code, await prog(code))) bad(GIFT_DENY, 403);
     const list = (Array.isArray(body.gifts) ? body.gifts : []).map(g => ({ m: parseInt(g.m, 10), name: String(g.name || "").trim().slice(0, 80) }))
       .filter(g => g.name && g.m >= 10 && g.m <= 1000000).sort((a, b) => a.m - b.m).slice(0, 10);
     if (new Set(list.map(g => g.m)).size !== list.length) bad("Mỗi mốc xu chỉ đặt một món quà.");
     const p = await prog(code), x = { ...(p.xu || {}) }; x.gifts = list.length ? list : undefined;
+    p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
+  }
+  // Admin gán (hoặc bỏ gán) phụ huynh phụ trách quà: mỗi học sinh đúng 1 phụ huynh, chọn trong số phụ huynh có bé trong danh sách con (app tiếng Anh).
+  // Lưu ở xu.owner của dòng học sinh; không ghi gì vào bảng kv của app tiếng Anh. Đổi phụ huynh thì danh sách quà giữ nguyên.
+  if (a === "owner.set") {
+    const me = need(await who(req), ["admin"]);
+    const code = String(body.code || "").toUpperCase(), login = String(body.login || "").trim().toLowerCase();
+    if (!(await kvList("students")).some(s => s && s.code === code)) bad("Không tìm thấy học sinh này.", 404);
+    if (login) { const par = await kvGet("parents", login); if (!par || !par.active || !(par.kids || []).includes(code)) bad("Phụ huynh này chưa có bé trong danh sách con (sửa bên app tiếng Anh).", 400); }
+    const p = await prog(code), x = { ...(p.xu || {}) };
+    if (login) { x.owner = login; x.ownerAt = new Date().toISOString(); x.ownerBy = me.name; } else { delete x.owner; delete x.ownerAt; delete x.ownerBy; }
     p.xu = x; await progPut(p); return out({ xu: xuOut(x) });
   }
 
@@ -562,7 +582,13 @@ async function handle(req, res) {
     let students = (await kvList('students')).filter(s => s && s.code);
     if (me.role === 'parent') { const kids = new Set(me.kids); students = students.filter(s => kids.has(s.code) && s.active); }
     const rows = new Map((await progAll()).map(r => [r.code, r]));
-    const list = students.sort((x, y) => (x.created || 0) - (y.created || 0)).map(s => report(s, rows.get(s.code), me.role === 'admin'));
+    const pars = (await kvList('parents')).filter(z => z && z.login && z.active), parName = new Map(pars.map(z => [z.login, z.name || z.login]));
+    const list = students.sort((x, y) => (x.created || 0) - (y.created || 0)).map(s => {
+      const o = report(s, rows.get(s.code), me.role === 'admin'), ow = ((rows.get(s.code) || {}).xu || {}).owner;
+      // tên phụ huynh phụ trách: ai cũng thấy tên; chỉ Admin thấy tên đăng nhập và danh sách gợi ý để gán
+      o.owner = ow && parName.has(ow) ? { name: parName.get(ow), login: me.role === 'admin' || me.login === ow ? ow : undefined } : null;
+      if (me.role === 'admin') o.cands = pars.filter(z => (z.kids || []).includes(s.code)).map(z => ({ login: z.login, name: z.name || z.login }));
+      return o; });
     return out({ me, students: list, aicredit: me.role === 'admin' ? await aiCredit().catch(() => null) : null });
   }
   if (a === 'comment') {
