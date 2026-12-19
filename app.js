@@ -9,16 +9,13 @@ const ISLANDS=[
  {name:'Đảo Viết đoạn',blurb:'Ghép câu thành đoạn văn và làm bài thi thử.'},
  {name:'Đảo Cảm thụ',blurb:'Đọc ca dao, câu thơ; hiểu cái hay và viết đoạn cảm nhận theo khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết.'}
 ];
-// trò sắp có của Đảo Cảm thụ: chỉ hiện thẻ "Sắp có" trên bản đồ, chưa vào GAMES
-const SOON=[
- {is:5,name:'Cập bến cảm xúc',nh:['cam'],skill:'Lái thuyền cập đúng bến: cảm xúc thật, đúng mức, có lý do.'},
- {is:5,name:'Phòng khám bạn Gà',nh:['soat'],skill:'Khám đoạn cảm thụ của bạn Gà: thiếu nhịp, nhầm biện pháp, cảm xúc lệch.'}
-];
+// trò sắp có: chỉ hiện thẻ "Sắp có" trên bản đồ, chưa vào GAMES (Cập bến cảm xúc, Phòng khám bạn Gà đã vào GAMES theo H-EXC-005)
+const SOON=[];
 // nhãn nhịp của khung cảm thụ (màu theo biến CSS)
 const NHIP={mo:'Mở',tim:'Tìm',thay:'Thấy',hieu:'Hiểu',cam:'Cảm',ket:'Kết',soat:'Soát lỗi'};
 const nhTag=k=>`<i class="nh k-${k==='mo'||k==='ket'?'mk':k}">${NHIP[k]}</i>`;
 const nhs=g=>g.nh?`<div class="nhs">${g.nh.map(nhTag).join('')}</div>`:'';
-const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y','tho-lan','mo-khoa']);
+const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y','tho-lan','mo-khoa','cap-ben','phong-kham']);
 // thứ tự thẻ trò (cả thẻ "Sắp có") trên trang đảo
 const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà']};
 const GAMES=[
@@ -47,6 +44,8 @@ const GAMES=[
  {id:'doc-hieu',is:4,name:'Đọc hiểu nhanh',skill:'Đọc đoạn văn, đoạn thơ ngắn và trả lời câu hỏi như trong đề thi.'},
  {id:'tho-lan',is:5,name:'Thợ lặn tìm ngọc',nh:['tim'],skill:'Lặn vào câu văn, mò ra từ ngữ “đắt” nhất, đáng giá nhất, rồi soi xem vì sao nó hay.'},
  {id:'mo-khoa',is:5,name:'Mở khóa bí mật',nh:['hieu'],skill:'Mở 3 ổ khóa: biện pháp, hình ảnh, tác dụng để tìm ra bí mật: câu văn hay ở đâu.'},
+ {id:'cap-ben',is:5,name:'Cập bến cảm xúc',nh:['cam'],skill:'Lái thuyền cập đúng bến: cảm xúc thật, đúng mức, có lý do.'},
+ {id:'phong-kham',is:5,name:'Phòng khám bạn Gà',nh:['soat'],skill:'Khám đoạn cảm thụ của bạn Gà: thiếu nhịp, nhầm biện pháp, cảm xúc lệch.'},
  {id:'bac-cau',is:5,name:'Bắc cầu vồng',nh:['mo','tim','thay','hieu','cam','ket'],skill:'Đi từ chân cầu Mở, qua 4 sắc cầu vồng, tới chân cầu Kết: thành đoạn văn cảm nhận hoàn chỉnh.'}
 ];
 const MIXED=(()=>{const by=ISLANDS.map((_,k)=>GAMES.filter(g=>g.is===k)),out=[];for(let r=0;out.length<GAMES.length;r++)by.forEach(a=>{if(a[r])out.push(a[r])});return out})();
@@ -889,6 +888,105 @@ BUILD['mo-khoa']=()=>{
     else{G.miss=true;G.tried.push(+d.j);
       if(G.k===0)G.msg=o.weak?{k:'weak',t:`Câu có dùng phép ${MK_BP[o.b].toLowerCase()}, nhưng ổ này dành cho ${esc(R[12])}. ${esc(R[10])}`}:{k:'bad',t:`Chưa phải ${MK_BP[o.b].toLowerCase()}. ${esc(R[10])}`};
       else G.msg={k:o.weak?'weak':'bad',t:esc(o.why)}}
+    render()};
+  G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
+};
+
+/* ---------- Cập bến cảm xúc (Đảo Cảm thụ, nhịp Cảm) ----------
+   Cơ bản: chọn bến cảm xúc rồi chọn lý do. Nâng cao: chọn câu Cảm rồi “đổi dòng” cho cảm xúc có diễn biến.
+   Thử thách: không có câu Hiểu đặt sẵn; ghép câu Cảm qua 3 khúc Khởi hành – Đổi dòng – Cập bến. Bến hỏng: Lạc, Sáo, Quá đà, Trống, Lặng. */
+const CB_BEN={lac:['Bến Lạc','that'],sao:['Bến Sáo','that'],qua:['Bến Quá đà','muc'],trong:['Bến Trống','lydo'],lang:['Bến Lặng','dienbien']};
+const CB_KIM=[['that','Thật'],['muc','Đúng mức'],['lydo','Có lý do'],['dienbien','Có diễn biến']];
+const CB_STEP={'':['Chọn bến cảm xúc','Chọn lý do'],'-nc':['Chọn câu Cảm','Đổi dòng'],'-tt':['Khởi hành','Đổi dòng','Cập bến']};
+const CB_ASK={'':['Đọc câu Hiểu, rồi chọn <b>cảm xúc</b> hợp với bài nhất.','Vì sao em có cảm xúc ấy? Chọn <b>lý do</b> dựa vào bài.'],
+  '-nc':['Chọn <b>câu Cảm</b> thật, đúng mức, có lý do.','Chọn vế <b>đổi dòng</b> để cảm xúc có diễn biến.'],
+  '-tt':['Khúc 1 · <b>Khởi hành</b>: cảm xúc đầu tiên khi đọc bài.','Khúc 2 · <b>Đổi dòng</b>: cảm xúc chuyển sang đâu?','Khúc 3 · <b>Cập bến</b>: điều em muốn làm, hoặc cảm xúc lắng lại.']};
+const cbOpts=(ok,bad)=>shuffle([{t:ok,ok:true},...bad.split('^').filter(Boolean).map(x=>{const [t,why,c]=x.split('~');return {t:t.replace(/^≈/,''),why,c,weak:t.startsWith('≈')}})]);
+BUILD['cap-ben']=()=>{
+  const lv=LV,tt=lv==='-tt';
+  G.qsx=pickK(qrows('cap-ben'),tt?5:6);G.n=G.qsx.length;G.port=0;
+  const init=()=>{G.k=0;G.tried=[];G.miss=false;G.done=false;G.bad=null;const R=G.qsx[G.i];if(!R)return;
+    G.steps=[[R[3],R[4]],[R[5],R[6]],[R[7],R[8]]].filter(s=>s[0]).map(([ok,bad])=>cbOpts(ok,bad))};
+  init();
+  const kim=()=>`<div class="cb-kim">${CB_KIM.filter(([k])=>k!=='dienbien'||lv).map(([k,n])=>`<span class="${G.bad===k?'off':''}">${G.bad===k?'✗':'✓'} ${n}</span>`).join('')}</div>`;
+  const bag=()=>`<div class="bag">Bến đã cập: ${Array.from({length:G.n},(_,j)=>`<i class="gem${j<G.port?'':' off'}">⚓</i>`).join('')}</div>`;
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const R=G.qsx[G.i],[tho,by,hieu]=R,S=CB_STEP[lv],ns=G.steps.length;
+    const st=`<div class="steps2">${S.slice(0,ns).map((s,j)=>`<span class="st ${j<G.k||G.done?'ok':j===G.k?'now':''}">${j+1} · ${s}${j<G.k||G.done?' ✓':''}</span>`).join('')}</div>`;
+    const got=G.steps.slice(0,G.done?ns:G.k).map((o,j)=>esc(o.find(x=>x.ok).t));
+    const trip=tt&&got.length?`<div class="cb-trip"><div class="lb">⛵ Hải trình câu Cảm</div>${got.join(' ')}</div>`:'';
+    const opts=G.done?'':`<p class="ask">${CB_ASK[lv][G.k]}</p><div class="opts col">${G.steps[G.k].map((o,j)=>{const x=G.tried.includes(j);return `<button class="opt${x?(o.weak?' weak':' bad'):''}" data-act="x" data-j="${j}"${x?' disabled':''}>${esc(o.t)}</button>`}).join('')}</div>${G.msg&&!G.msg.s1?msgHtml(G.msg):''}`;
+    const body=`${st}<div class="sentence poem">${tho.split('#').map(esc).join('<br>')}${by&&by!=='Câu mẫu'?`<div class="by">${esc(by)}</div>`:''}</div>
+      ${hieu?`<div class="tim-card hieu"><div class="lb">${nhTag('hieu')} Bến vừa rời</div>${esc(hieu)}</div>`:''}
+      ${kim()}${trip}${opts}
+      ${G.done?msgHtml(G.msg)+`<div class="tim-card cam"><div class="lb">${nhTag('cam')} Câu Cảm em có thể viết vào bài</div>${esc(R[9])}</div>`+bag():''}`;
+    $app.innerHTML=bar(G.g,`Câu ${G.i+1}/${G.n}`)+`<div class="board cb">${body}${G.done?nextBtn(G.i+1>=G.n,'Câu tiếp theo'):''}</div>`;
+  };
+  G.onAct=d=>{if(G.done)return;const j=+d.j,o=(G.steps[G.k]||[])[j];if(!o||G.tried.includes(j))return;
+    if(o.ok){G.tried=[];G.bad=null;G.k++;
+      if(G.k>=G.steps.length){G.done=true;G.port++;G.msg={k:'ok',t:'Thuyền đã cập đúng bến: cảm xúc thật, đúng mức, có lý do.'}}
+      else G.msg={k:'ok',t:'',s1:true}}  // s1: tin nhắn tính xu của bước giữa, không hiện
+    else{G.miss=true;G.tried.push(j);const b=CB_BEN[o.c]||['bến khác',''];G.bad=b[1];
+      G.msg={k:o.weak?'weak':'bad',t:`Thuyền cập nhầm <b>${b[0]}</b>. ${esc(o.why)}`}}
+    render()};
+  G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
+};
+
+/* ---------- Phòng khám bạn Gà (Đảo Cảm thụ, Soát lỗi) ----------
+   Đoạn cảm thụ của bạn Gà có đúng một chỗ bệnh: thiếu nhịp, nhầm biện pháp hoặc cảm xúc lệch.
+   Cơ bản: chỗ bệnh đánh dấu sẵn → chẩn đoán → kê đơn. Nâng cao: có nhãn nhịp, tự tìm chỗ bệnh. Thử thách: không nhãn nhịp, chẩn đoán chi tiết. */
+const PK_BENH={thieu:'🧩 Thiếu nhịp',nham:'🔀 Nhầm biện pháp',lech:'💔 Cảm xúc lệch'};
+const pkLabel=(t,nh)=>t==='thieu'?`Thiếu nhịp ${NHIP[nh]}`:t==='nham'?`Nhầm biện pháp ở nhịp ${NHIP[nh]}`:`Cảm xúc lệch ở nhịp ${NHIP[nh]}`;
+BUILD['phong-kham']=()=>{
+  const lv=LV,cb=lv==='',tt=lv==='-tt';
+  G.qsx=pickK(qrows('phong-kham'),tt?5:6);G.n=G.qsx.length;G.book=0;
+  const init=()=>{G.k=0;G.tried=[];G.miss=false;G.done=false;const R=G.qsx[G.i];if(!R)return;
+    const [t,nh]=R[4].split(':');G.t=t;G.nh=nh;
+    G.sents=R[2].split('#').map(s=>{const m=/^(mo|tim|thay|hieu|cam|ket)>\s*(.*)$/.exec(s)||[0,'',s];return {k:m[1],t:m[2]}});
+    G.spot=/^k/.test(R[3])?'g'+R[3].slice(1):'s'+(+R[3]-1);
+    G.phases=cb?['chan','thuoc']:['tim','chan','thuoc'];
+    G.chan=tt?shuffle([{t:pkLabel(t,nh),ok:true},...R[8].split('^').filter(Boolean).map(x=>{const [l,why]=x.split('~');return {t:l,why}})])
+      :['thieu','nham','lech'].map(b=>({t:PK_BENH[b],ok:b===t,why:R[5]}));
+    G.thuoc=shuffle([{t:R[6],ok:true},...R[7].split('^').filter(Boolean).map(x=>{const [p,why]=x.split('~');return {t:p.replace(/^≈/,''),why,weak:p.startsWith('≈')}})])};
+  init();
+  const ph=()=>G.done?'end':G.phases[G.k];
+  const book=()=>`<div class="bag">Sổ khám: ${Array.from({length:G.n},(_,j)=>`<i class="gem${j<G.book?'':' off'}">🩺</i>`).join('')}</div>`;
+  const sheet=()=>{const P=ph(),pick=P==='tim',show=cb||!pick,R=G.qsx[G.i];
+    const gap=j=>{const id='g'+j,hit=show&&G.spot===id,x=G.tried.includes(id);
+      return pick?`<button class="pk-gap${x?' miss':''}" data-act="x" data-p="${id}"${x?' disabled':''} aria-label="Khe giữa hai câu">＋</button>`:hit&&!G.done?'<span class="pk-gap sick">？</span>':''};
+    let h=gap(0);
+    G.sents.forEach((s,j)=>{const id='s'+j,sick=show&&G.spot===id,x=G.tried.includes(id),lab=!tt||G.done?`<i class="nh k-${s.k==='mo'||s.k==='ket'?'mk':s.k}">${NHIP[s.k]||''}</i> `:'';
+      const txt=G.done&&sick?`<s>${esc(s.t)}</s> <b class="pk-new">${esc(R[6])}</b>`:esc(s.t);
+      h+=pick?`<button class="pk-s${x?' miss':''}" data-act="x" data-p="${id}"${x?' disabled':''}>${lab}${txt}</button>`:`<span class="pk-s${sick&&!G.done?' sick':''}">${lab}${sick&&!G.done?'🤒 ':''}${txt}</span>`;
+      h+=gap(j+1)});
+    if(G.done&&G.t==='thieu'){const k=+G.spot.slice(1);h='';G.sents.forEach((s,j)=>{if(j===k)h+=`<span class="pk-s"><i class="nh k-${G.nh==='mo'||G.nh==='ket'?'mk':G.nh}">${NHIP[G.nh]}</i> <b class="pk-new">${esc(R[6])}</b></span>`;h+=`<span class="pk-s"><i class="nh k-${s.k==='mo'||s.k==='ket'?'mk':s.k}">${NHIP[s.k]}</i> ${esc(s.t)}</span>`});
+      if(k>=G.sents.length)h+=`<span class="pk-s"><i class="nh k-${G.nh==='mo'||G.nh==='ket'?'mk':G.nh}">${NHIP[G.nh]}</i> <b class="pk-new">${esc(R[6])}</b></span>`}
+    return `<div class="pk-sheet"><div class="lb">📋 Phiếu khám · đoạn cảm thụ của bạn Gà 🐥</div>${h}</div>`};
+  G.view=()=>{
+    if(G.i>=G.n)return renderEnd();
+    const R=G.qsx[G.i],P=ph(),names={tim:'Tìm chỗ bệnh',chan:'Chẩn đoán',thuoc:'Kê đơn'};
+    const st=`<div class="steps2">${G.phases.map((p,j)=>`<span class="st ${j<G.k||G.done?'ok':j===G.k?'now':''}">${j+1} · ${names[p]}${j<G.k||G.done?' ✓':''}</span>`).join('')}</div>`;
+    let ask='';
+    if(P==='tim')ask=`<p class="ask">Chạm vào <b>câu bị bệnh</b>, hoặc chạm dấu ＋ nếu đoạn văn <b>thiếu một nhịp</b> ở khe đó.</p>`;
+    else if(P!=='end'){const L=P==='chan'?G.chan:G.thuoc;
+      ask=`<p class="ask">${P==='chan'?'Chỗ này bị bệnh gì?':'Kê đơn: chọn câu chữa đúng.'}</p><div class="opts col">${L.map((o,j)=>{const x=G.tried.includes(j);return `<button class="opt${x?(o.weak?' weak':' bad'):''}" data-act="x" data-j="${j}"${x?' disabled':''}>${esc(o.t)}</button>`}).join('')}</div>`}
+    const body=`${st}<div class="sentence poem">${R[0].split('#').map(esc).join('<br>')}${R[1]&&R[1]!=='Câu mẫu'?`<div class="by">${esc(R[1])}</div>`:''}</div>${sheet()}${ask}
+      ${P!=='end'&&G.msg&&!G.msg.s1?msgHtml(G.msg):''}
+      ${P==='end'?msgHtml(G.msg)+`<div class="tim-card pk"><div class="lb">💊 Đơn thuốc · ${esc(pkLabel(G.t,G.nh))}</div>${esc(R[5])}</div>`+book():''}`;
+    $app.innerHTML=bar(G.g,`Câu ${G.i+1}/${G.n}`)+`<div class="board pk">${body}${G.done?nextBtn(G.i+1>=G.n,'Phiếu tiếp theo'):''}</div>`;
+  };
+  const adv=()=>{G.tried=[];G.k++;if(G.k>=G.phases.length){G.done=true;G.book++;G.msg={k:'ok',t:'Bạn Gà đã khỏi bệnh! Đọc lại đoạn văn sau khi chữa nhé.'}}else G.msg={k:'ok',t:'',s1:true}};
+  G.onAct=d=>{if(G.done)return;const R=G.qsx[G.i],P=ph();
+    if(P==='tim'){const p=d.p;if(!p||G.tried.includes(p))return;
+      if(p===G.spot)adv();
+      else{G.miss=true;G.tried.push(p);
+        if(p[0]==='g')G.msg={k:'bad',t:'Khe này không thiếu nhịp nào. Soát lần lượt Tìm → Hiểu → Cảm nhé.'};
+        else{const s=G.sents[+p.slice(1)];G.msg={k:'bad',t:`Câu này khỏe rồi${tt?'':` (nhịp ${NHIP[s.k]})`}. Soát lần lượt Tìm → Hiểu → Cảm nhé.`}}}
+      return render()}
+    const L=P==='chan'?G.chan:G.thuoc,j=+d.j,o=L[j];if(!o||G.tried.includes(j))return;
+    if(o.ok)adv();
+    else{G.miss=true;G.tried.push(j);G.msg={k:o.weak?'weak':'bad',t:esc(o.why||R[5])}}
     render()};
   G.onNext=()=>{G.total++;if(!G.miss)G.correct++;G.i++;init();G.msg=null};
 };

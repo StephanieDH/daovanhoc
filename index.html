@@ -580,6 +580,20 @@ body.dy-drag{cursor:grabbing}
 @media(max-width:600px){.dy .slots{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Cập bến cảm xúc, Phòng khám bạn Gà (H-EXC-005) */
+.board.cb .cb-kim{display:flex;flex-wrap:wrap;gap:6px}.board.cb .cb-kim span{font-size:.78rem;font-weight:800;border-radius:999px;padding:2px 10px;border:1.5px solid var(--ok);color:var(--ok);background:var(--ok-soft)}
+.board.cb .cb-kim span.off{border-color:var(--bad,#c0392b);color:var(--bad,#c0392b);background:transparent}
+.board.cb .cb-trip{border:1.5px dashed var(--reason);border-radius:var(--r);padding:8px 12px;font-weight:600;line-height:1.55}.board.cb .cb-trip .lb{font-size:.78rem;font-weight:800;color:var(--reason);margin-bottom:4px}
+.tim-card.cam{border-left-color:var(--reason);background:var(--reason-bg)}.tim-card.cam .lb{color:var(--reason)}
+.board.pk .pk-sheet{border:1.5px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--card)}
+.board.pk .pk-sheet .lb{font-size:.8rem;font-weight:800;color:var(--muted)}
+.board.pk .pk-s{display:block;text-align:left;font:inherit;font-weight:600;line-height:1.5;padding:6px 8px;border-radius:8px;border:1.5px solid transparent;background:none;color:inherit}
+.board.pk button.pk-s{border-color:var(--line);cursor:pointer}.board.pk button.pk-s.miss{opacity:.55;text-decoration:line-through}
+.board.pk .pk-s.sick{background:var(--warn-soft,#fff4d6);border-color:var(--warn,#d99a00)}
+.board.pk .pk-gap{align-self:center;min-width:44px;font-weight:800;border:1.5px dashed var(--line);border-radius:999px;background:none;color:var(--muted);padding:0 10px;line-height:1.6}
+.board.pk button.pk-gap{cursor:pointer}.board.pk .pk-gap.sick{border-color:var(--warn,#d99a00);color:var(--warn,#d99a00)}.board.pk .pk-gap.miss{opacity:.45}
+.board.pk .pk-new{color:var(--ok)}.tim-card.pk{border-left-color:var(--muted);background:var(--line)}
 </style>
 
 </head>
@@ -639,6 +653,8 @@ body.dy-drag{cursor:grabbing}
 <script src="data/tt-tho-lan.js"></script>
 <script src="data/tt-mo-khoa.js"></script>
 <script src="data/tt-bac-cau.js"></script>
+<script src="data/cam-thu-cap-ben.js"></script>
+<script src="data/cam-thu-phong-kham.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
