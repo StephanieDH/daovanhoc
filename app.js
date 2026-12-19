@@ -1212,8 +1212,8 @@ async function renderDash(h){
   if(!isStaff()){$app.innerHTML=`<div class="board"><p>Trang này dành cho thầy cô, phụ huynh và Admin. Hãy đăng nhập ở trang chủ.</p><div class="actions"><a class="primary" href="#">Về trang chủ</a></div></div>`;return}
   if(!DASH){$app.innerHTML='<p class="fine">Đang tải bảng theo dõi…</p>';try{DASH=await call('dash');renderTotal()}catch(e){$app.innerHTML=`<div class="board"><p>${esc(e.message)}</p></div>`;return}}
   const S=DASH.students;
-  if(h.startsWith('hs-')){const st=S.find(s=>s.code===h.slice(3));if(st)return renderKid(st,{back:me.role!=='parent'||S.length>1,canComment:me.role!=='parent',canGift:true,admin:me.role==='admin'});h='theo-doi'}
-  if(me.role==='parent'){if(S.length===1)return renderKid(S[0],{back:false,canComment:false,canGift:true});return listParent(S)}
+  if(h.startsWith('hs-')){const st=S.find(s=>s.code===h.slice(3));if(st)return renderKid(st,{back:me.role!=='parent'||S.length>1,canComment:me.role!=='parent',canGift:giftMine(st)});h='theo-doi'}
+  if(me.role==='parent'){if(S.length===1)return renderKid(S[0],{back:false,canComment:false,canGift:giftMine(S[0])});return listParent(S)}
   const wait=S.reduce((a,s)=>a+s.essays.filter(e=>!e.comment&&!e.arch).length,0);
   const pend=S.reduce((a,s)=>a+(s.xu.req||[]).filter(r=>r.status==='pending').length,0);
   const tabs=[['hs','Học sinh'],['bai',`Bài viết chờ nhận xét${wait?` <span class="badge">${wait}</span>`:''}`],['qua',`Đổi quà${pend?` <span class="badge">${pend}</span>`:''}`]].concat(me.role==='admin'?[['ql','Quản lý']]:[]);
@@ -1248,10 +1248,12 @@ function essayCard(s,e,canComment){
 }
 function adminPanel(S){
   return aiCard()+`<div class="board"><p>Thêm, khóa hay xóa học sinh, tài khoản thầy cô và phụ huynh: làm trong <a href="${ENG_APP}" target="_blank" rel="noopener">app tiếng Anh</a>. Thay đổi bên đó có hiệu lực ngay ở đây.</p>
-    <div class="tablewrap"><table class="dt"><thead><tr><th>Học sinh</th><th>Link riêng cho phụ huynh</th><th>Dữ liệu trò chơi</th></tr></thead><tbody>
+    ${ownerWarn(S)}<div class="tablewrap"><table class="dt"><thead><tr><th>Học sinh</th><th>Phụ huynh phụ trách quà</th><th>Link riêng cho phụ huynh</th><th>Dữ liệu trò chơi</th></tr></thead><tbody>
     ${S.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="fine">${esc(s.code)}${s.active?'':' · đang khóa'}</span></td>
+      <td>${ownerCell(s)}</td>
       <td>${s.plink?`<button class="ghost sm" data-act="d-copy" data-link="${esc(location.origin+location.pathname+'?p='+s.plink)}">Sao chép link</button>`:'<span class="fine">Chưa có. Tạo link phụ huynh trong app tiếng Anh.</span>'}</td>
       <td><button class="ghost sm" data-act="d-reset" data-code="${esc(s.code)}">Xóa tiến độ</button></td></tr>`).join('')}</tbody></table></div>
+    <p class="fine">Phụ huynh phụ trách quà: chọn trong số phụ huynh có bé trong danh sách con bên app tiếng Anh (app tiếng Anh không bị sửa). Chỉ phụ huynh này (và Admin) đặt quà, duyệt đổi quà và cộng/trừ xu cho bé; thầy cô chỉ xem. Đổi phụ huynh thì danh sách quà giữ nguyên.</p>
     <p class="fine">Link riêng dùng chung mã bí mật với link phụ huynh của app tiếng Anh: tắt hoặc đổi link bên đó thì link ở đây cũng đổi theo.</p></div>`;
 }
 function listParent(S){
@@ -1274,7 +1276,7 @@ function renderKid(st,o){
         // báo cáo người lớn: gom thẻ trò theo đảo (đồng bộ với trang chủ gom đảo)
         return ISLANDS.map((isl,k)=>{const gs=GAMES.filter(g=>g.is===k),soon=SOON.filter(s=>s.is===k).length;
           return `<div class="rep-isl c${k}"><div class="rep-h">${islIco(k)}<b>${isl.name}</b><span class="fine">${gs.length} trò${soon?` · ${soon} sắp có`:''} · <span class="sy">★</span> ${pa[k].got}/${pa[k].max} sao</span></div><div class="islands">${gs.map(mini).join('')}</div></div>`}).join('')})()}</div>
-    <h2 class="sec">Xu và quà</h2><div class="board">${shelfHtml(st.xu,{code:st.code,canDecide:!!o.canGift})}${o.canGift?giftEditor(st):''}${o.admin?adjEditor(st):''}</div>
+    <h2 class="sec">Xu và quà</h2><div class="board">${ownerNote(st,o)}${shelfHtml(st.xu,{code:st.code,canDecide:!!o.canGift})}${o.canGift?giftEditor(st)+adjEditor(st):''}</div>
     <h2 class="sec">Huy hiệu</h2><div class="board">${badgePanel(st.xu,st.essays)}</div>
     <h2 class="sec">Bài thi thử đã nộp (${st.essays.length})</h2>
     ${(V=>V.length?(st.essays.length>V.length?`<p class="fine">Hiện ${V.length} bài gần nhất; ${st.essays.length-V.length} bài cũ hơn đã được lưu trữ gọn.</p>`:'')+V.map(e=>essayCard(st,e,o.canComment)).join(''):'<p class="fine">Chưa có bài nào.</p>')(st.essays.filter(e=>!e.arch))}`;
@@ -1306,9 +1308,29 @@ function giftFeed(S){
   const all=[];S.forEach(s=>(s.xu.req||[]).forEach(r=>all.push({s,r})));
   const pend=all.filter(x=>x.r.status==='pending'),done=all.filter(x=>x.r.status!=='pending').sort((a,b)=>(b.r.doneAt||'')>(a.r.doneAt||'')?1:-1).slice(0,10);
   const row=({s,r})=>`<div class="board grq"><div><b>${esc(s.name)}</b> <span class="fine">${esc(s.code)} · ${fmtDate(r.at)}</span><br>Xin đổi: <b>${esc(r.name)}</b> (mốc ${r.m} xu)</div>
-    ${r.status==='pending'?`<div class="actions"><button class="primary sm" data-act="g-ok" data-code="${esc(s.code)}" data-id="${esc(r.id)}">Đã trao quà</button><button class="ghost sm" data-act="g-no" data-code="${esc(s.code)}" data-id="${esc(r.id)}">Chưa đồng ý</button></div>`
+    ${r.status==='pending'?(!giftMine(s)?`<span class="fine">Chờ ${esc(s.owner?s.owner.name:'Admin')} duyệt</span>`:`<div class="actions"><button class="primary sm" data-act="g-ok" data-code="${esc(s.code)}" data-id="${esc(r.id)}">Đã trao quà</button><button class="ghost sm" data-act="g-no" data-code="${esc(s.code)}" data-id="${esc(r.id)}">Chưa đồng ý</button></div>`)
     :`<span class="fine">${r.status==='given'?'Đã trao':'Chưa đồng ý, đã trả lại xu'} · ${esc(r.by||'')}</span>`}</div>`;
   return (pend.length?pend.map(row).join(''):'<div class="board"><p>Không có yêu cầu đổi quà nào đang chờ.</p></div>')+(done.length?'<h2 class="sec">Đã xử lí gần đây</h2>'+done.map(row).join(''):'');
+}
+// Phụ huynh phụ trách quà (mỗi học sinh 1 người, Admin gán ở tab Quản lý). Admin luôn sửa được; thầy cô chỉ xem.
+const PAR_XU_MAX=2000;
+const giftMine=st=>!!me&&(me.role==='admin'||(me.role==='parent'&&!!st.owner&&st.owner.login===me.login));
+function ownerNote(st,o){
+  const ow=st.owner;if(!me||o.top)return '';   // link xem báo cáo (không đăng nhập): không hiện
+  if(me.role==='parent')return o.canGift?`<div class="owner"><span class="badge soft">Bạn là phụ huynh phụ trách quà của ${esc(st.name)}</span><span class="fine">Bạn đặt danh sách quà, duyệt đổi quà và cộng/trừ xu cho bé.</span></div>`
+    :`<div class="msg info"><b>Chỉ xem:</b><span>${ow?`${esc(ow.name)} phụ trách quà của ${esc(st.name)}.`:`${esc(st.name)} chưa được gán phụ huynh phụ trách quà; hãy nhờ Admin gán.`}</span></div>`;
+  if(me.role==='teacher')return `<div class="msg info"><b>Quà do phụ huynh đặt:</b><span>${ow?`${esc(ow.name)} phụ trách danh sách quà và duyệt đổi quà.`:'Chưa gán phụ huynh; Admin đặt quà.'} Thầy cô chỉ xem.</span></div>`;
+  return `<p class="fine">Phụ huynh phụ trách quà: <b>${ow?esc(ow.name):'chưa gán'}</b> · gán ở tab Quản lý.</p>`;
+}
+function ownerCell(s){
+  const c=s.cands||[],cur=s.owner&&s.owner.login;
+  if(!c.length&&!cur)return '<span class="fine">Chưa phụ huynh nào có bé trong danh sách con (thêm bên app tiếng Anh).</span>';
+  return `<div class="psel"><select aria-label="Phụ huynh phụ trách quà của ${esc(s.name)}"><option value="">— Chưa gán —</option>${c.map(z=>`<option value="${esc(z.login)}"${z.login===cur?' selected':''}>${esc(z.name)} (${esc(z.login)})</option>`).join('')}</select><button class="${cur?'ghost':'primary'} sm" data-act="d-owner" data-code="${esc(s.code)}">${cur?'Đổi':'Gán'}</button></div>`
+    +(cur?'':`<span class="fine">${c.length>1?'Gợi ý: '+c.map(z=>esc(z.name)).join(', ')+'. Chọn 1.':'Chưa gán: Admin đặt quà thay.'}</span>`);
+}
+function ownerWarn(S){
+  const none=S.filter(s=>s.active&&!s.owner);
+  return none.length?`<div class="msg weak"><b>${none.length} học sinh chưa có phụ huynh phụ trách quà:</b><span>${none.map(s=>esc(s.name)+((s.cands||[]).length>1?` (có trong danh sách con của ${s.cands.length} phụ huynh)`:'')).join(', ')}. Mỗi học sinh chỉ có 1 phụ huynh phụ trách quà.</span></div>`:'';
 }
 function giftEditor(st){
   const g=(st.xu&&st.xu.gifts)||[],rows=[...g,...Array(Math.max(0,8-g.length)).fill({m:'',name:''})].slice(0,10);
@@ -1320,7 +1342,7 @@ function giftEditor(st){
 async function giftAct(a,b){
   if(a==='g-req'){const msg=document.getElementById('shelfmsg');
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=`Bấm lần nữa: trừ ${vn(b.dataset.m)} xu`;return}
-    try{const d=await call('gift.request',{m:+b.dataset.m});xu=d.xu;renderShelf();const m2=document.getElementById('shelfmsg');if(m2)m2.innerHTML='<div class="msg ok"><b>Đã gửi!</b><span>Bố mẹ hoặc thầy cô sẽ duyệt yêu cầu đổi quà của em.</span></div>'}catch(e){if(msg)msg.innerHTML=`<div class="msg bad"><b>Chưa gửi được.</b><span>${esc(e.message)}</span></div>`}return}
+    try{const d=await call('gift.request',{m:+b.dataset.m});xu=d.xu;renderShelf();const m2=document.getElementById('shelfmsg');if(m2)m2.innerHTML='<div class="msg ok"><b>Đã gửi!</b><span>Bố mẹ (hoặc Admin) sẽ duyệt yêu cầu đổi quà của em.</span></div>'}catch(e){if(msg)msg.innerHTML=`<div class="msg bad"><b>Chưa gửi được.</b><span>${esc(e.message)}</span></div>`}return}
   try{const d=await call('gift.decide',{code:b.dataset.code,id:b.dataset.id,ok:a==='g-ok'});const st=DASH&&DASH.students.find(s=>s.code===b.dataset.code);if(st)st.xu=d.xu;renderDash(location.hash.slice(1)||'theo-doi')}
   catch(e){b.textContent=e.message}
 }
@@ -1328,10 +1350,10 @@ let ADJ_OPEN='';
 const fmtDay=s=>{const d=new Date(s);return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`};
 function adjEditor(st){
   const x=st.xu||{},L=(x.adj||[]).slice().reverse();
-  return `<details class="gedit"${ADJ_OPEN===st.code?' open':''}><summary>Chỉnh xu của ${esc(st.name)} (chỉ admin)</summary>
+  return `<details class="gedit"${ADJ_OPEN===st.code?' open':''}><summary>Cộng/trừ xu cho ${esc(st.name)}${me.role==='parent'?` (tối đa ±${vn(PAR_XU_MAX)} xu mỗi lần)`:' (Admin)'}</summary>
     <form data-form="adj" data-code="${esc(st.code)}" data-name="${esc(st.name)}" data-total="${x.total||0}" data-sign="1">
     <div class="xadj"><label>Loại<span class="seg"><button type="button" class="plus on" data-act="a-sign" data-s="1">+ Cộng</button><button type="button" class="minus" data-act="a-sign" data-s="-1">− Trừ</button></span></label>
-    <label>Số xu<input type="number" name="n" min="1" max="100000" step="1" inputmode="numeric" required></label>
+    <label>Số xu<input type="number" name="n" min="1" max="${me.role==='parent'?PAR_XU_MAX:100000}" step="1" inputmode="numeric" required></label>
     <label class="why">Lý do (bé sẽ thấy)<input name="why" maxlength="120" required placeholder="Ví dụ: Thưởng làm bài kiểm tra trên lớp tốt"></label></div>
     <p class="xprev"></p>
     <div class="actions"><button class="ghost sm" type="submit">Lưu</button><span class="fine saved" role="status"></span></div>
@@ -1495,6 +1517,8 @@ async function dashAct(a,b){
   if(a==='d-tab'){TAB=b.dataset.k;renderDash('theo-doi')}
   else if(a==='d-refresh'){DASH=null;renderDash(location.hash.slice(1)||'theo-doi')}
   else if(a==='d-open'){location.hash='hs-'+b.dataset.code}
+  else if(a==='d-owner'){const sel=b.parentElement.querySelector('select');b.disabled=true;
+    try{await call('owner.set',{code:b.dataset.code,login:sel.value});DASH=null;renderDash(location.hash.slice(1)||'theo-doi')}catch(e){b.disabled=false;b.textContent=e.message}}
   else if(a==='d-copy'){const l=b.dataset.link;try{await navigator.clipboard.writeText(l);b.textContent='Đã sao chép'}catch(e){const i=document.createElement('input');i.readOnly=true;i.value=l;i.className='plain-in linkbox';b.replaceWith(i);i.select()}}
   else if(a==='d-reset'||a==='d-delessay'){
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=a==='d-reset'?'Bấm lần nữa: xóa hết sao và bài viết':'Bấm lần nữa để xóa';b.classList.add('danger');return}
