@@ -105,12 +105,14 @@ function bestRun(days) { const s = [...new Set(days || [])].sort(); let best = 0
 // Xong một lượt có câu mới (hoặc bài viết được xu) thì +50 xu, tối đa 3 lần/ngày, rồi gợi ý trò khác.
 const GOAL_FAV = ['xep-doan', 'doc-hieu', 'thi-thu', 'cam-thu', 'bac-cau'];
 // Thử thách của mỗi trò chỉ mở khi Nâng cao của trò đó làm đúng trên 85% câu (Phòng thi thử: đã viết trên 85% đề Nâng cao)
-const TT_OPEN = 0.85;
+const TT_OPEN = 0.85, TT_MIN = 40;
+const NC_OLD = {"cay-cau-nc": 105, "tau-chu-nc": 101, "tham-tu-nc": 100, "ghep-cau-nc": 101, "cau-noi-nc": 100, "sua-cau-nc": 100, "so-sanh-nc": 102, "nhan-hoa-nc": 100, "diep-ngu-nc": 40, "cam-thu-nc": 104, "noi-doi-nc": 25, "kinh-lup-nc": 104, "tu-lay-nc": 114, "thanh-ngu-nc": 104, "xep-doan-nc": 100, "dan-y-nc": 50, "dau-cau-nc": 100, "phan-loai-nc": 104, "nhieu-nghia-nc": 100, "cap-tu-nc": 101, "chinh-ta-nc": 101, "doc-hieu-nc": 35, "tho-lan-nc": 20, "mo-khoa-nc": 10, "cap-ben-nc": 50, "phong-kham-nc": 50, "bac-cau-nc": 20};   // số câu NC trước 21/12/2026 (H-EXC-006 Q2a)
 function ttOpen(p, game) {
   if (!String(game).endsWith('-tt')) return true;
   const nc = String(game).replace(/-tt$/, '-nc');
   if (isThi(nc)) { const E = Array.isArray(p.essays) ? p.essays : []; return new Set(E.filter(e => !e.tt && e.nc).map(e => e.de)).size / 50 > TT_OPEN; }
-  return ((((p.xu || {}).solved || {})[nc]) || []).length / (BANK_ROWS[nc] || 1) > TT_OPEN;
+  const sv = (((p.xu || {}).solved || {})[nc]) || [], o = NC_OLD[nc];   // H-EXC-006 Q2a (giống app.js)
+  return sv.length / (BANK_ROWS[nc] || 1) > TT_OPEN || sv.length >= TT_MIN || (!!o && sv.filter(n => n < o).length / o > TT_OPEN);
 }
 function goalPick(p, exclude) {
   const x = p.xu || {}, sv = x.solved || {}, E = Array.isArray(p.essays) ? p.essays : [];
@@ -391,7 +393,7 @@ async function handle(req, res) {
     const game = String(body.game || ''), roundStars = Math.max(0, Math.min(3, parseInt(body.round ?? body.stars, 10) || 0));
     if (!GAME_IDS.includes(game)) bad('Trò chơi không đúng.');
     const p = await prog(me.code);
-    if (!ttOpen(p, game)) bad('Mức Thử thách của trò này chưa mở (cần làm đúng trên 85% câu Nâng cao).', 403);
+    if (!ttOpen(p, game)) bad('Mức Thử thách của trò này chưa mở (cần làm đúng trên 85% câu Nâng cao hoặc ít nhất 40 câu).', 403);
     const prevStars = (p.best || {})[game] || 0;
     let stars = roundStars;
     if (!isThi(game)) {
