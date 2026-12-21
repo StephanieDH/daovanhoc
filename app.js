@@ -86,6 +86,7 @@ function covStars(id,roundSt,extra){const st=(xu&&xu.stats)||{},n=bank(id).lengt
 /* ---------- Tài khoản và lưu sao (dùng chung tài khoản với app tiếng Anh) ---------- */
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let me=null;   /* {role:'student'|'teacher'|'parent'|'admin', ...}; null = chơi thử, không đăng nhập */
+let progErr=false;  /* học sinh đã đăng nhập nhưng chưa tải được tiến độ */
 let net='';    /* 'ok' có máy chủ, 'off' không kết nối được */
 let best=LS.get('dcv-best-guest',{})||{};
 let essays=[];
@@ -109,7 +110,11 @@ async function boot(){
 }
 async function loadMine(){
   best=LS.get('dcv-best-'+me.code,{})||{};xu={total:0,peak:0,gifts:[],req:[]};
-  try{const d=await call('progress');for(const k in d.best)if(!(best[k]>=d.best[k]))best[k]=d.best[k];essays=d.essays||[];xu=d.xu||xu;LS.set('dcv-best-'+me.code,best)}catch(e){}
+  progErr=false;
+  for(let k=0;k<2;k++){   // lỗi mạng lúc tải tiến độ: thử lại 1 lần; vẫn lỗi thì báo, không im lặng (BUG-TT-LOCK b)
+    try{const d=await call('progress');for(const k in d.best)if(!(best[k]>=d.best[k]))best[k]=d.best[k];essays=d.essays||[];xu=d.xu||xu;LS.set('dcv-best-'+me.code,best);return}
+    catch(e){if(k===0)await new Promise(r=>setTimeout(r,1200))}}
+  progErr=true;
 }
 async function saveRound(id,s,essay){
   const delta=G?G.xu:0;if(G)G.xu=0;
@@ -228,7 +233,9 @@ const TT_OPEN=.85;
 function ncPct(base){if(base==='thi-thu')return new Set((essays||[]).filter(e=>!e.tt&&e.nc).map(e=>e.de)).size/Math.max(1,bank('thi-thu-nc').length);const n=bank(base+'-nc').length;return n?Math.min(1,((((xu&&xu.stats)||{}).solved||{})[base+'-nc']||[]).length/n):0}
 const ttOpen=base=>isStaff()||ncPct(base)>TT_OPEN;
 function startGame(g){
-  if(g.l3&&!ttOpen(g.base)){G=null;const pc=Math.round(ncPct(g.base)*100);$app.innerHTML=`<div class="board lockbox"><div class="lk">🔒</div><h2>Thử thách · ${esc(g.name)} chưa mở</h2><p>${g.base==='thi-thu'?'Viết trên 85% số đề <b>Nâng cao</b> để mở.':'Làm đúng trên 85% câu <b>Nâng cao</b> của trò này để mở.'}</p><div class="lkbar"><div class="meter"><div style="width:${pc}%"></div></div><i style="left:85%"></i></div><p class="fine">Hiện em đạt <b>${pc}%</b> · cần trên 85%</p><div class="lkbtn"><a class="primary sm" href="#${g.base}-nc">Luyện Nâng cao</a><a class="ghost sm" href="#">Về bản đồ</a></div></div>`;return}
+  if(g.l3&&!ttOpen(g.base)){G=null;const pc=Math.round(ncPct(g.base)*100);$app.innerHTML=`<div class="board lockbox"><div class="lk">🔒</div><h2>Thử thách · ${esc(g.name)} chưa mở</h2><p>${g.base==='thi-thu'?'Viết trên 85% số đề <b>Nâng cao</b> để mở.':'Làm đúng trên 85% câu <b>Nâng cao</b> của trò này để mở.'}</p>${me&&!progErr?`<div class="lkbar"><div class="meter"><div style="width:${pc}%"></div></div><i style="left:85%"></i></div>`:''}${!me?`<div class="msg info lknote"><b>Em chưa đăng nhập.</b><span>Đăng nhập bằng mã của em để mở Thử thách theo tiến độ đã lưu.</span></div><div class="lkbtn"><button class="primary sm" data-act="go-login">Đăng nhập</button><a class="ghost sm" href="#">Về bản đồ</a></div></div>`
+    :progErr?`<div class="msg info lknote"><b>Chưa tải được tiến độ của em.</b><span>Kiểm tra mạng rồi bấm Tải lại.</span></div><div class="lkbtn"><button class="primary sm" data-act="reload">Tải lại</button><a class="ghost sm" href="#">Về bản đồ</a></div></div>`
+    :`<p class="fine">Hiện em đạt <b>${pc}%</b> · cần trên 85%</p><div class="lkbtn"><a class="primary sm" href="#${g.base}-nc">Luyện Nâng cao</a><a class="ghost sm" href="#">Về bản đồ</a></div></div>`}`;return}
   G={g,i:0,correct:0,total:0,msg:null,shake:null,xu:0,xuLines:[],streak:0,since:0};
   LV=g.l3?'-tt':g.nc?'-nc':'';
   if(!qbank(g.base||g.id).length){$app.innerHTML=bar(g)+'<div class="board"><p>Chưa tải được câu hỏi. Hãy tải lại trang.</p></div>';return}
@@ -1665,6 +1672,8 @@ document.addEventListener('click',e=>{
   if(window.dyNoClick&&Date.now()-window.dyNoClick<400)return;  // vừa kéo thả xong: bỏ cú click đi kèm
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='logout'){logout();return}
+  if(a==='go-login'){location.hash='';setTimeout(()=>{const i=document.getElementById('codein');if(i){i.scrollIntoView({block:'center'});i.focus()}},80);return}
+  if(a==='reload'){location.reload();return}
   if(a.startsWith('d-')){dashAct(a,b);return}
   if(a.startsWith('g-')){giftAct(a,b);return}
   if(a==='a-sign'){adjSign(b);return}
