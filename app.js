@@ -10,14 +10,14 @@ const ISLANDS=[
  {name:'Đảo Cảm thụ',blurb:'Đọc ca dao, câu thơ; hiểu cái hay và viết đoạn cảm nhận theo khung Mở – Tìm – Thấy – Hiểu – Cảm – Kết.'}
 ];
 // trò sắp có: chỉ hiện thẻ "Sắp có" trên bản đồ, chưa vào GAMES (Cập bến cảm xúc, Phòng khám bạn Gà đã vào GAMES theo H-EXC-005)
-const SOON=[];
+const SOON=TRO14.filter(g=>!tro14Has(g)).map(({id,...g})=>g);  // 14 trò mới (tro-moi.js): chưa có câu hỏi thì hiện "Sắp có", có câu hỏi thì tự vào GAMES
 // nhãn nhịp của khung cảm thụ (màu theo biến CSS)
 const NHIP={mo:'Mở',tim:'Tìm',thay:'Thấy',hieu:'Hiểu',cam:'Cảm',ket:'Kết',soat:'Soát lỗi'};
 const nhTag=k=>`<i class="nh k-${k==='mo'||k==='ket'?'mk':k}">${NHIP[k]}</i>`;
 const nhs=g=>g.nh?`<div class="nhs">${g.nh.map(nhTag).join('')}</div>`:'';
 const NEW_IDS=new Set(['bac-cau','diep-ngu','dan-y','tho-lan','mo-khoa','cap-ben','phong-kham']);
 // thứ tự thẻ trò (cả thẻ "Sắp có") trên trang đảo
-const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà']};
+const ISL_ORDER={5:['Thợ lặn tìm ngọc','Kính lúp cảm thụ','Mở khóa bí mật','Cập bến cảm xúc','Bắc cầu vồng','Phòng khám bạn Gà','Vũ điệu vần thơ','Chân dung bí ẩn']};
 const GAMES=[
  {id:'cay-cau',is:0,name:'Cây câu',skill:'Thêm thành phần phụ: khi nào, ở đâu, như thế nào, để làm gì.'},
  {id:'tau-chu',is:0,name:'Tàu chữ',skill:'Nhận ra trạng ngữ chỉ thời gian, nơi chốn, nguyên nhân, mục đích, phương tiện.'},
@@ -48,6 +48,7 @@ const GAMES=[
  {id:'phong-kham',is:5,name:'Phòng khám bạn Gà',nh:['soat'],skill:'Khám đoạn cảm thụ của bạn Gà: thiếu nhịp, nhầm biện pháp, cảm xúc lệch.'},
  {id:'bac-cau',is:5,name:'Bắc cầu vồng',nh:['mo','tim','thay','hieu','cam','ket'],skill:'Đi từ chân cầu Mở, qua 4 sắc cầu vồng, tới chân cầu Kết: thành đoạn văn cảm nhận hoàn chỉnh.'}
 ];
+GAMES.push(...TRO14.filter(tro14Has));
 const MIXED=(()=>{const by=ISLANDS.map((_,k)=>GAMES.filter(g=>g.is===k)),out=[];for(let r=0;out.length<GAMES.length;r++)by.forEach(a=>{if(a[r])out.push(a[r])});return out})();
 /* Số câu mỗi lượt chơi */
 const PER={'cay-cau':3,'tau-chu':4,'tham-tu':5,'noi-doi':3,'xep-doan':3,'phan-loai':4,'chinh-ta':6,'dau-cau':5,'doc-hieu':2,'bac-cau':3,'diep-ngu':5,'dan-y':3,'tho-lan':5,'mo-khoa':4};
@@ -362,7 +363,7 @@ function clickPick(j){
   render();
 }
 
-const BUILD={};
+const BUILD={...BUILD14};
 
 /* ---------- Cây câu ---------- */
 const SL={t:{q:'Khi nào?',ph:'khi nào',c:'time'},p:{q:'Ở đâu?',ph:'ở đâu',c:'place'},m:{q:'Như thế nào?',ph:'như thế nào',c:'manner'},r:{q:'Để làm gì? Vì sao?',ph:'để làm gì',c:'reason'}};
