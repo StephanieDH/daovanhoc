@@ -140,8 +140,13 @@ async function logout(){try{await call('logout',{})}catch(e){}me=null;essays=[];
 function renderTotal(){
   // tổng sao gộp Cơ bản + Nâng cao (khớp với báo cáo)
   const ids=[...GAMES.map(g=>g.id),...NCG().map(g=>g.id),...L3G().map(g=>g.id)],t=ids.reduce((a,id)=>a+(best[id]||0),0);
-  document.getElementById('total').innerHTML=(me?`<span class="who">${esc(isStudent()?me.name+' · '+me.code:me.name)}</span>`:'')+
-    (isStaff()?`<a class="who-link" href="#theo-doi">${me.role==='parent'?'Báo cáo của con':'Bảng theo dõi'}</a>${aiPill()}`:`<svg viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>${t}/${ids.length*3}<a class="xu-link" href="#qua" title="Kệ quà">${COIN}<b>${Math.max(0,(xu.total||0)+(jarOn()?0:((G&&G.xu)||0)))}</b> xu</a>${isStudent()&&!xu.wrote?`<a class="jar-pill" href="#thi-thu" title="Viết 1 đoạn văn để mở hũ">🔒 Hũ hôm nay: <b>${Math.max(0,(xu.jar||0)+(jarOn()?((G&&G.xu)||0):0))}</b> xu</a>`:''}`);
+  const box=document.getElementById('total');box.closest('.top').classList.toggle('stu',isStudent());
+  // học sinh: máy tính một hàng như cũ; điện thoại tên lên cạnh logo, sao · xu · hũ thành ba ô (mockup 31)
+  if(isStudent()){const nm=String(me.name).trim(),inJar=jarOn(),g=(G&&G.xu)||0;
+    box.innerHTML=`<span class="who"><span class="nm-full">${esc(nm)}</span><span class="nm-short">${esc(nm.split(/\s+/).slice(-2).join(' '))}</span><span class="cd"> · ${esc(me.code)}</span></span>
+      <div class="stats"><span class="st"><span class="lb">Sao</span><span class="vl"><svg viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg><span>${t}/${ids.length*3}</span></span></span><a class="xu-link" href="#qua" title="Kệ quà"><span class="lb">Xu</span><span class="vl">${COIN}<b>${Math.max(0,(xu.total||0)+(inJar?0:g))}</b><span class="u"> xu</span></span></a>${!xu.wrote?`<a class="jar-pill" href="#thi-thu" title="Viết 1 đoạn văn để mở hũ"><span class="lb">Hũ hôm nay</span><span class="vl"><span>🔒<span class="u"> Hũ hôm nay:</span></span><b>${Math.max(0,(xu.jar||0)+(inJar?g:0))}</b><span>xu</span></span></a>`:''}</div>`;return}
+  box.innerHTML=(me?`<span class="who">${esc(me.name)}</span>`:'')+
+    (isStaff()?`<a class="who-link" href="#theo-doi">${me.role==='parent'?'Báo cáo của con':'Bảng theo dõi'}</a>${aiPill()}`:`<svg viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>${t}/${ids.length*3}<a class="xu-link" href="#qua" title="Kệ quà">${COIN}<b>${Math.max(0,(xu.total||0)+(jarOn()?0:((G&&G.xu)||0)))}</b> xu</a>`);
 }
 
 let G=null;

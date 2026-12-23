@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -595,6 +595,26 @@ body.dy-drag{cursor:grabbing}
 .board.pk button.pk-gap{cursor:pointer}.board.pk .pk-gap.sick{border-color:var(--warn,#d99a00);color:var(--warn,#d99a00)}.board.pk .pk-gap.miss{opacity:.45}
 .board.pk .pk-new{color:var(--ok)}.tim-card.pk{border-left-color:var(--muted);background:var(--line)}
 .lockbox .lknote{display:block;text-align:left;margin:12px 0}.lockbox .lknote b,.lockbox .lknote span{display:block}
+/* thanh trên cùng của học sinh (mockup 31): máy tính như cũ, điện thoại hai hàng */
+.stats,.stats .st,.stats .vl{display:contents}
+.stats .lb,.who .nm-short{display:none}
+@media (max-width:600px){
+.top.stu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px}
+.top.stu .brand{min-width:0}.top.stu .brand-name{font-size:1.25rem;white-space:nowrap}.top.stu .brand br,.top.stu .brand-sub,.top.stu .nm-full,.top.stu .stats .u{display:none}
+.top.stu .total{display:contents}
+.top.stu .who{display:flex;min-width:0;max-width:52vw;font-weight:700;white-space:pre}
+.top.stu .nm-short{display:block;overflow:hidden;text-overflow:ellipsis}.top.stu .cd{flex:none}
+.top.stu .stats{grid-column:1/-1;display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;font-variant-numeric:tabular-nums}
+.top.stu .stats>*{flex:1 1 auto;min-width:0;min-height:56px;margin:0;padding:7px 6px;border:0;border-radius:0;gap:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1rem;color:var(--ink);white-space:nowrap}
+.top.stu .stats>*+*{border-left:1px solid var(--line)}
+.top.stu .stats .lb{display:block;font-size:.75rem;font-weight:700;color:var(--muted);line-height:1.3}
+.top.stu .stats .vl{display:flex;align-items:center;gap:4px;font-weight:800;line-height:1.4}
+.top.stu .stats b{margin:0}
+.top.stu .stats svg{width:18px;height:18px;margin:0}
+.top.stu .stats .jar-pill{background:var(--warn-soft)}.top.stu .stats .jar-pill .lb,.top.stu .stats .jar-pill .vl{color:var(--warn)}
+.top.stu .stats a:focus-visible{outline-offset:-3px}
+}
+@media (max-width:359px){.top.stu .cd{display:none}.top.stu .stats>*{padding-inline:3px}.top.stu .stats .vl{font-size:.92rem;gap:3px}}
 </style>
 <link rel="stylesheet" href="tro-moi.css">
 </head>

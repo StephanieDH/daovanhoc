@@ -52,16 +52,31 @@ const tCastle=up=>`<svg class="cst${up?'':' flip'}" viewBox="0 0 200 92" role="i
 const tPower=p=>`<div class="meter-row"><span>Sức thuyết phục</span><div class="meter"><div style="width:${p}%"></div></div><span>${p}%</span></div>`;
 const tFilm=(R,k)=>`<div class="film">${R.canh.map((c,i)=>`<span class="${i<k?'ok':i===k?'cur':''}">${esc(c.n)}</span>`).join('')}</div>`;
 const tMirror=h=>`<div class="mir"><div class="glass">${h}</div></div>`;
-const tSlots=(R,k)=>`<div class="sl3">${[['Ý kiến',R.yk],['Lí do',R.ld],['Trải nghiệm',R.tn]].map(([n,v],i)=>`<div class="${i<k?'ok':i===k?'cur':''}"><b>${n}</b><span>${i<k?esc(v):'?'}</span></div>`).join('')}</div>`;
+const tSlots=(R,k,n=3)=>`<div class="sl3">${[['Ý kiến',R.yk],['Lí do',R.ld],['Trải nghiệm',R.tn]].slice(0,n).map(([n,v],i)=>`<div class="${i<k?'ok':i===k?'cur':''}"><b>${n}</b><span>${i<k?esc(v):'?'}</span></div>`).join('')}</div>`;
 
 /* ---------- Khung chung ----------
    Mỗi trò: per (câu mỗi lượt), u (chữ đếm), nx (nút tiếp), st (tên các bước), ph(R) → danh sách bước, xong(R) → cảnh khi xong.
-   Một bước: s (thứ tự trên thanh bước), sc (cảnh), ask, sau (phần dưới câu hỏi), rồi một trong: opts (chọn 1) · tap (chạm đủ chỗ đúng) · xep (xếp thứ tự). */
+   Một bước: s (thứ tự trên thanh bước), sc (cảnh), ask, sau (phần dưới câu hỏi), rồi một trong: opts (chọn 1) · tap (chạm đủ chỗ đúng) · xep (xếp thứ tự) · viet (bé tự viết, không chấm: xem tViet). */
+// Bé tự viết kỉ niệm của mình (mockup 30). G.vt: chữ bé viết (chỉ nằm trong máy, không lưu), G.vr: lời gương, G.vw: đang chờ gương.
+const tNho='Đây là kỉ niệm của em nên không có đúng hay sai.';
+function tViet(P){const R=G.vr;
+  return `<label class="viet"><b>Trải nghiệm của em</b><textarea id="vtext" rows="6" maxlength="1500" placeholder="Em kể 2–4 câu bằng lời của mình nhé…"${G.vw?' disabled':''}>${esc(G.vt||'')}</textarea></label>`
+  +(R?`<div class="scene" role="status"><div class="sct"><span class="em" aria-hidden="true">🪞</span><b>Gương thần nói với em</b></div><div class="bub nho">${esc(R.thich)}</div>${R.lon?'<div class="bub nho">Chuyện này em hãy kể cho bố mẹ, thầy cô hoặc một người lớn mà em tin nhé. Em cũng có thể gọi số <b>111</b>, tổng đài bảo vệ trẻ em, gọi miễn phí vào bất cứ lúc nào.</div>':`<div class="bub nho"><b>${R.may?'Em thử nghĩ thêm:':'Em kể thêm nhé:'}</b> ${esc(R.hoi)}</div>`}</div>`:'')
+  +(G.ve?`<div class="msg weak" role="status"><span>${esc(G.ve)}</span></div>`:'')
+  +(R?'<div class="actions"><button class="primary" data-act="x" data-v="xong">Xong, ghép vào bài</button><button class="ghost" data-act="x" data-v="them">Em viết thêm</button></div>'
+     :`<div class="actions"><button class="primary" data-act="x" data-v="soi"${G.vw?' disabled':''}>${G.vw?'Gương đang lắng nghe…':'Soi gương'}</button></div>`)
+  +`<p class="fine">${tNho}</p>`}
+async function tSoi(R,P){const g=G,i=G.i,goi=P.goi||[],may={may:true,thich:'Cảm ơn em đã kể cho gương nghe một chuyện của riêng mình.',hoi:goi[goi.length-1]||'Lúc ấy trong lòng em thấy thế nào?'};
+  if(!me){G.vr=may;return render()}          // khách: không gửi gì lên máy chủ
+  G.vw=true;render();let r;
+  try{const d=await call('guongnghe',{chuyen:R.chuyen,hoi:R.hoi,moi:R.hoiTn.replace(/\*/g,''),text:G.vt.trim()});r=d.thich&&(d.hoi||d.lon)?d:may}catch(e){r=may}
+  if(G!==g||G.i!==i||G.done)return;          // bé đã sang trang khác
+  G.vw=false;G.vr=r;render()}
 function t14Build(id){const T=T14[id];
   G.qsx=pickK(qbank(id),T.per);G.n=G.qsx.length;
   const enter=()=>{const p=G.phs[G.k],P=G.P=typeof p==='function'?p():p;G.tried=[];G.hit=new Set();G.ord=[];G.tk=P.tk||(P.tap?tParse(P.tap):[]);
     if(P.xep)P.opts=shuffle(P.xep.map(t=>({t})))};
-  const init=()=>{G.k=0;G.miss=false;G.done=false;G.R=G.qsx[G.i];if(!G.R)return;G.phs=T.ph(G.R);enter()};
+  const init=()=>{G.k=0;G.miss=false;G.done=false;G.vt='';G.vr=null;G.vw=false;G.ve='';G.R=G.qsx[G.i];if(!G.R)return;G.phs=T.ph(G.R);enter()};
   init();
   const run=f=>typeof f==='function'?f():f||'';
   G.view=()=>{
@@ -72,12 +87,18 @@ function t14Build(id){const T=T14[id];
       if(G.done)b=T.xong(R)+msgHtml(G.msg)+(R.them?msgHtml({k:'info',t:tB(R.them)}):T.them?msgHtml({k:'info',t:T.them}):'')+nextBtn(G.i+1>=G.n,T.nx);
       else{const slots=P.xep?`<div class="ord">${P.xep.map((_,j)=>`<span class="${G.ord[j]?'f':''}">${j+1}${G.ord[j]?' · '+esc(G.ord[j]):''}</span>`).join('')}</div>`:'';
         const os=P.opts?`<div class="opts${P.col?' col':''}${P.cls?' '+P.cls:''}">${P.opts.map((o,j)=>{if(P.xep&&G.ord.includes(o.t))return '';const x=G.tried.includes(j);return `<button class="opt${x?(o.weak?' weak':' bad'):''}" data-act="x" data-j="${j}"${x&&!P.xep?' disabled':''}>${o.h||(o.pre||'')+esc(o.t)}</button>`}).join('')}</div>`:'';
-        b=run(P.sc)+(P.ask?`<p class="ask">${P.ask}</p>`:'')+run(P.sau)+slots+os+(G.msg&&!G.msg.s1?msgHtml(G.msg):'')}
+        b=(P.viet&&G.vr?'':run(P.sc)+(P.ask?`<p class="ask">${P.ask}</p>`:'')+run(P.sau))+slots+os+(P.viet?tViet(P):'')+(G.msg&&!G.msg.s1?msgHtml(G.msg):'')}
       $app.innerHTML=bar(G.g,`${T.u} ${G.i+1}/${G.n}`)+`<div class="board t14 c${G.g.is}">${st}${b}</div>`}
-    const h=$app.querySelector('.bar');if(h)h.classList.add('t14bar')};
-  const adv=()=>{G.k++;if(G.k>=G.phs.length){G.done=true;G.msg={k:'ok',t:tB(G.R.giai)}}else{enter();G.msg={k:'ok',t:'',s1:true}}};  // s1: tin nhắn tính xu của bước giữa, không hiện
+    const h=$app.querySelector('.bar');if(h)h.classList.add('t14bar');
+    const vt=document.getElementById('vtext');if(vt)vt.addEventListener('input',()=>{G.vt=vt.value})};
+  const adv=()=>{G.k++;if(G.k>=G.phs.length){G.done=true;G.msg=G.P.viet?null:{k:'ok',t:tB(G.R.giai)}}else{enter();G.msg={k:'ok',t:'',s1:true}}};  // s1: tin nhắn tính xu của bước giữa, không hiện
   const wrong=(key,o,why)=>{G.miss=true;G.tried.push(key);G.msg={k:o.weak?'weak':'bad',t:tB(o.why||why||'Em đọc kĩ lại rồi thử nhé.')}};
   G.onAct=d=>{if(G.done||!G.R)return;const P=G.P;
+    if(P.viet){if(G.vw)return;const ta=document.getElementById('vtext');if(ta)G.vt=ta.value;
+      if(d.v==='them'){if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);ta.scrollIntoView({block:'center'})}return}
+      G.msg=null;G.ve=G.vt.trim().length<15?'Em kể thêm một chút nữa nhé, chỉ cần một, hai câu thôi.':'';if(G.ve)return render();
+      if(d.v==='soi'){tSoi(G.R,P);window.scrollTo(0,0)}else if(d.v==='xong'){adv();render();window.scrollTo(0,0)}
+      return}
     if(d.c!=null){const x=G.tk.find(t=>t.i===+d.c);if(!x||G.hit.has(x.i)||G.tried.includes(x.i))return;
       if(x.ok){G.hit.add(x.i);G.last=x;if(P.one||G.hit.size>=G.tk.filter(t=>t.ok).length)adv();else G.msg=null}
       else wrong(x.i,x,P.nhac);
@@ -95,6 +116,8 @@ function t14Build(id){const T=T14[id];
 const KIEU={ke:['Kể','câu kể'],hoi:['Hỏi','câu hỏi'],cam:['Cảm','câu cảm'],khien:['Khiến','câu khiến']};
 const CACH={lap:['Lặp từ ngữ','câu sau lặp lại từ ngữ của câu trước'],thay:['Thay thế từ ngữ','câu sau dùng từ khác để chỉ cùng một đối tượng'],noi:['Dùng từ ngữ nối','câu sau có từ nối như *tuy nhiên, vì vậy, sau đó*']};
 const DAU={',':['dấu phẩy','Dấu phẩy nối các vế kể việc diễn ra nối tiếp hoặc cùng lúc.'],';':['chấm phẩy','Dấu chấm phẩy ngăn hai vế ngang hàng, thường khi trong vế đã có dấu phẩy.'],':':['hai chấm','Dấu hai chấm báo hiệu phần sau giải thích, làm rõ phần trước.']};
+// Đoạn hoàn chỉnh khoảng 10 câu: {1}{2}{3} trong doan là chỗ các câu bé đã chọn
+const tBai=(d,a)=>`<p class="para">${esc(d).replace(/\{(\d)\}/g,(x,j)=>tHl(esc(a[j-1]),j==='2'?'hl2':undefined))}</p>`;
 const T14={
  // {tn?:'Khi mùa xuân về', cn, vn, thieu:'cn'|'vn'|'cv'|'du', hoi:'Con gì?', nhac, sai:[], giai}
  'cuu-cau':{per:5,u:'Ca cứu hộ',nx:'Ca tiếp theo',st:['Khám câu','Ném phao'],
@@ -139,27 +162,32 @@ const T14={
   ph:R=>{const bub=`<div class="bub">${tF(R.cau)}</div>`,a=[{s:0,sc:()=>tScene('💬','Có câu hỏi gửi đến',bub),ask:'Bỏ câu hỏi vào hòm thư nào?',nhac:R.nhac,cls:'bins',opts:[{t:'biet',ok:R.loai==='biet',h:'📮<b>Hỏi để biết</b><small>cần người trả lời</small>'},{t:'lo',ok:R.loai==='lo',h:'💌<b>Hỏi để bộc lộ</b><small>không cần trả lời</small>'}]}];
    if(R.loai==='lo')a.push({s:1,sc:()=>tScene('💌','Hỏi để bộc lộ',bub),ask:'Người viết thật ra muốn nói điều gì?',col:true,opts:tOpts(R.y,R.ySai)});return a},
   xong:R=>tScene(R.loai==='lo'?'💌':'📮',R.loai==='lo'?'Đã nghe ra ẩn ý':'Câu hỏi này cần người trả lời',`<div class="bub">${tF(R.cau)}</div>${R.loai==='lo'?`<p class="gem14">→ ${esc(R.y)}</p>`:''}`,1)},
- // {de, cao:'lời phản đối', ll, llSai:[], dc, dcSai:[], mo:'câu mở của đoạn', giai}
+ // Đảo Viết đoạn: lời hỏi riêng từng bước (không bắt buộc) là hoiLl, hoiDc · hoiYk, hoiLd, hoiTn · hoiBat · canh[].hoi
+ // {de, cao:'lời phản đối', ll, llSai:[], dc, dcSai:[], mo:'câu mở của đoạn', ket?:'câu kết', giai}
  'hung-bien':{per:3,u:'Trận',nx:'Trận tiếp theo',st:['Lí lẽ','Dẫn chứng'],
-  ph:R=>[{s:0,sc:()=>`<div class="de"><span class="lbl">Đề tranh luận</span><p>${esc(R.de)}</p></div>`+tScene('🦊','Bạn Cáo phản đối',`<div class="bub">${esc(R.cao)}</div>`)+tPower(20),ask:'Chọn <b>lí lẽ</b> mạnh nhất để đáp lại.',col:true,opts:tOpts(R.ll,R.llSai)},
-   {s:1,sc:()=>`<div class="de"><span class="lbl">Lí lẽ của em</span><p>${esc(R.ll)}</p></div>`+tPower(60),ask:'Chọn <b>dẫn chứng</b> khớp với lí lẽ trên.',col:true,opts:tOpts(R.dc,R.dcSai)}],
-  xong:R=>tScene('🏅','Em đã thắng trận!',`<p class="para">${esc(R.mo)} ${tHl(esc(R.ll))} ${tHl(esc(R.dc),'hl2')}</p>`,1)+tPower(100)},
- // {chuyen, hoi:'Còn em, …?', yk, ykSai:[], ld, ldSai:[], tn, tnSai:[], giai}
- 'guong-than':{per:3,u:'Câu',nx:'Câu tiếp theo',st:['Ý kiến','Lí do','Trải nghiệm'],them:'Bây giờ em hãy nói to câu trả lời <b>thật của chính em</b> nhé.',
-  ph:R=>{const m=()=>tMirror(`${esc(R.chuyen)}<b>${esc(R.hoi)}</b>`);return [{s:0,sc:m,ask:'Chọn câu nêu <b>ý kiến</b> trả lời đúng câu hỏi.',col:true,opts:tOpts(R.yk,R.ykSai)},
-   {s:1,sc:()=>m()+tSlots(R,1),ask:'Vì sao em nghĩ như vậy? Chọn <b>lí do</b> hợp với ý kiến.',col:true,opts:tOpts(R.ld,R.ldSai)},
-   {s:2,sc:()=>m()+tSlots(R,2),ask:'Chọn <b>trải nghiệm</b> cụ thể, có việc em đã làm.',col:true,opts:tOpts(R.tn,R.tnSai)}]},
-  xong:R=>tMirror('Gương đã sáng! ✨')+tSlots(R,3)},
+  ph:R=>[{s:0,sc:()=>`<div class="de"><span class="lbl">Câu hỏi tranh luận</span><p>${esc(R.de)}</p></div>`+tScene('🦊','Bạn Cáo trả lời',`<div class="bub">${esc(R.cao)}</div>`)+tPower(20),ask:R.hoiLl?tB(R.hoiLl):'Chọn <b>lí lẽ</b> mạnh nhất để đáp lại.',col:true,opts:tOpts(R.ll,R.llSai)},
+   {s:1,sc:()=>`<div class="de"><span class="lbl">Lí lẽ của em</span><p>${esc(R.ll)}</p></div>`+tPower(60),ask:R.hoiDc?tB(R.hoiDc):'Chọn <b>dẫn chứng</b> khớp với lí lẽ trên.',col:true,opts:tOpts(R.dc,R.dcSai)}],
+  xong:R=>tScene('🏅','Em đã thắng trận!',R.doan?tBai(R.doan,[R.ll,R.dc]):`<p class="para">${esc(R.mo)} ${tHl(esc(R.ll))} ${tHl(esc(R.dc),'hl2')}${R.ket?' '+esc(R.ket):''}</p>`,1)+tPower(100)},
+ // {chuyen, hoi:'Còn em, …?', yk, ykSai:[], ld, ldSai:[], hoiTn:'lời mời kể', goi:['gợi ý 1?','2?','3?'], r?:1, tn, doan, giai}
+ // Trải nghiệm: bé tự viết. tn + doan + giai là bài của một bạn khác, chỉ hiện sau khi bé viết xong. r:1 = ý kiến là chuyện riêng của bạn trong gương, chuyện của bé để đoạn riêng.
+ 'guong-than':{per:3,u:'Câu',nx:'Câu tiếp theo',st:['Ý kiến','Lí do','Trải nghiệm'],them:'Em hãy đọc to bài này cho cả nhà cùng nghe nhé.',
+  ph:R=>{const m=()=>tMirror(`${esc(R.chuyen)}<b>${esc(R.hoi)}</b>`);return [{s:0,sc:m,ask:R.hoiYk?tB(R.hoiYk):'Chọn câu nêu <b>ý kiến</b> trả lời đúng câu hỏi.',col:true,opts:tOpts(R.yk,R.ykSai)},
+   {s:1,sc:()=>m()+tSlots(R,1),ask:R.hoiLd?tB(R.hoiLd):'Vì sao em nghĩ như vậy? Chọn <b>lí do</b> hợp với ý kiến.',col:true,opts:tOpts(R.ld,R.ldSai)},
+   {s:2,viet:true,goi:R.goi,sc:()=>m()+tSlots(R,2,2),ask:R.hoiTn?tB(R.hoiTn):'Hãy kể một <b>trải nghiệm</b> thật của em.',sau:()=>R.goi?`<div class="goi">${R.goi.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}]},
+  xong:R=>{const cua=`<span class="pt cua">${esc(G.vt.trim()).replace(/\s*\n+\s*/g,'<br>')}</span>`,dau=R.doan?R.doan.split('{2}')[0]+'{2}':'{1} {2}',bai=tBai(dau,[R.yk,R.ld]);
+   return tMirror('Gương đã sáng! ✨')+(R.r?tScene('🪞','Bạn trong gương kể',bai)+tScene('📝','Còn đây là chuyện của chính em',`<p class="para">${cua}</p>`,1)
+     :tScene('📝','Bài nói hoàn chỉnh của em',bai.replace('</p>',' '+cua+'</p>'),1))
+   +(R.doan?`<details class="mau"><summary>Đọc thêm bài của một bạn khác</summary>${tBai(R.doan,[R.yk,R.ld,R.tn])}<p class="hay"><b>Bài này hay ở đâu?</b> ${tB(R.giai)}</p></details>`:'')}},
  // {doan:'… {1} … {2} …', loi:[{s:'chỗ sai', d:'cách sửa', sai:[], hoi:'câu hỏi khi sửa'}], giai}
  'but-do':{per:3,u:'Bài',nx:'Bài tiếp theo',st:['Bắt lỗi','Sửa lỗi'],
   ph:R=>{const N=R.loi.length;G.fix=new Set();
-   const bat=()=>({s:0,one:true,tk:tDoan(R),sc:()=>tScene('✍️',`Đã bắt ${G.fix.size}/${N} lỗi`,`<p class="para">${tTap('tp')}</p>`),ask:`Bài của bạn có ${N} lỗi. Chạm vào chỗ em thấy chưa ổn.`,nhac:'Chỗ này dùng đúng rồi. Em đọc lại từng câu nhé.'});
+   const bat=()=>({s:0,one:true,tk:tDoan(R),sc:()=>tScene('✍️',`Đã bắt ${G.fix.size}/${N} lỗi`,`<p class="para">${tTap('tp')}</p>`),ask:R.hoiBat&&!G.fix.size?tB(R.hoiBat):`Bài của bạn có ${N} lỗi${G.fix.size?`, em đã sửa ${G.fix.size}`:''}. Chạm vào chỗ em thấy chưa ổn.`,nhac:'Chỗ này dùng đúng rồi. Em đọc lại từng câu nhé.'});
    const sua=()=>{const e=G.last.e,L=R.loi[e];G.fix.add(e);return {s:1,sc:()=>tScene('✍️',`Đã bắt ${G.fix.size}/${N} lỗi`,`<p class="para">${tDoanH(R,e)}</p>`),ask:tB(L.hoi),col:L.d.length>24,opts:tOpts(L.d,L.sai)}};
    return R.loi.flatMap(()=>[bat,sua])},
   xong:R=>tScene('💯','Bài đã sạch lỗi',`<p class="para">${tDoanH(R,-1)}</p>`,1)},
  // {phim:'Lan chào bác bảo vệ', canh:[{n:'Dáng vẻ',ok,sai:[]},…], doan:'đoạn ghép', giai}
  'dao-dien':{per:3,u:'Phim',nx:'Phim tiếp theo',st:R=>R.canh.map(c=>c.n),
-  ph:R=>R.canh.map((c,i)=>({s:i,sc:()=>tScene('🎬','Phim: '+esc(R.phim),tFilm(R,i)),ask:`Cảnh ${i+1}: chọn chi tiết cho thấy rõ <b>${esc(lc(c.n))}</b>.`,col:true,opts:tOpts(c.ok,c.sai)})),
+  ph:R=>R.canh.map((c,i)=>({s:i,sc:()=>tScene('🎬','Phim: '+esc(R.phim),tFilm(R,i)),ask:c.hoi?tB(c.hoi):`Cảnh ${i+1}: chọn chi tiết cho thấy rõ <b>${esc(lc(c.n))}</b>.`,col:true,opts:tOpts(c.ok,c.sai)})),
   xong:R=>tScene('🍿','Phim đã quay xong',tFilm(R,R.canh.length)+`<p class="para">${esc(R.doan)}</p>`,1)},
  // {tho:'… {sen}#Lá xanh … [*chen] nhị [vàng~lý do]', by, tieng:'sen', nhip:'2 / 2 / 2', nhipSai:[], ngat:'Trong đầm / gì đẹp / bằng {sen}#…', giai}
  'van-tho':{per:4,u:'Bài',nx:'Bài tiếp theo',st:['Bắt vần','Đặt nhịp'],

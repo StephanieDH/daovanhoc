@@ -30,3 +30,7 @@
 .t14 .bt{font-style:normal;color:var(--red);font-weight:800}
 .t14 .por{width:118px;height:138px;margin:0 auto;border:8px solid var(--warn);border-radius:10px;background:var(--card);display:grid;place-items:center;font-size:3.6rem;font-family:var(--font-display);color:var(--ic)}.t14 .por.half span{filter:blur(7px)}.t14 .por.full{border-color:#d9a30f}
 .t14 .clue{display:grid;gap:6px}.t14 .clue span{background:var(--card);border-radius:10px;padding:6px 12px;font-weight:600;font-size:.94rem}
+.t14 .viet b{display:block;font-size:.85rem;color:var(--ic);margin-bottom:5px}.t14 .viet textarea{display:block;box-sizing:border-box;min-height:150px;border-color:var(--ic);line-height:1.65}
+.t14 .goi{display:flex;flex-wrap:wrap;gap:6px}.t14 .goi span{background:var(--ic-bg);color:var(--ic);border-radius:14px;padding:5px 12px;font-weight:700;font-size:.9rem}
+.t14 .bub.nho{font-size:1rem;font-weight:600}.t14 .cua{background:var(--ok-soft);color:var(--ok);overflow-wrap:anywhere}
+.t14 .mau summary{cursor:pointer;font-weight:800;color:var(--ic);padding:8px 0}.t14 .mau .para{border:1px solid var(--line)}.t14 .mau .hay{margin:10px 0 0;font-weight:600}
