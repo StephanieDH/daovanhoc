@@ -56,10 +56,22 @@ function normStars(p) {
 }
 async function prog(code) { const r = await sb(`${T}?code=eq.${enc(code)}&select=code,best,essays,xu,updated_at`); return normStars(r && r[0] ? r[0] : { code, best: {}, essays: [], xu: {}, updated_at: null }); }
 async function progAll() { return ((await sb(`${T}?select=code,best,essays,xu,updated_at`)) || []).map(normStars); }
+// H11-001 (23/12/2026): ghi có điều kiện (so updated_at lúc đọc) thay cho ghi đè cả dòng. Nếu giữa lúc đọc và lúc ghi đã có lượt khác
+// ghi vào dòng này (bé đang chơi trong khi người lớn chỉnh xu/quà, hai tab, Gương thần…), lượt ghi bị từ chối (Conflict) và cả yêu cầu
+// chạy lại từ đầu trên dữ liệu mới (xem module.exports), nên không lượt nào xóa mất thay đổi của lượt khác. Không đổi cấu trúc bảng.
+class Conflict extends Error {}
 async function progPut(p) {
-  await sb(T, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ code: p.code, best: p.best || {}, essays: p.essays || [], xu: p.xu || {}, updated_at: new Date().toISOString() }) });
+  const old = p.updated_at || null;
+  const at = new Date(Math.max(Date.now(), old ? Date.parse(old) + 1 : 0)).toISOString();
+  const row = { code: p.code, best: p.best || {}, essays: p.essays || [], xu: p.xu || {}, updated_at: at };
+  const r = old
+    ? await sb(`${T}?code=eq.${enc(p.code)}&updated_at=eq.${enc(old)}&select=code`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) })
+    : await sb(`${T}?on_conflict=code&select=code`, { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify(row) });
+  if (!Array.isArray(r) || !r.length) throw new Conflict('dcv_progress đổi giữa chừng');
+  p.updated_at = at;
 }
+// việc tốn tiền/thời gian (gọi AI) chỉ làm một lần trong một yêu cầu, kể cả khi yêu cầu phải chạy lại vì Conflict
+const once = (req, k, f) => { const m = req._once || (req._once = {}); return m[k] || (m[k] = f()); };
 
 // ---------- đăng nhập (giống app tiếng Anh: scrypt, cookie kí HMAC)
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
@@ -212,9 +224,13 @@ const AI_PRICE = { in: 4e-6, out: 20e-6 };   // đô la Mỹ mỗi token của A
 // Sổ chi phí AI của Đảo Câu Văn: một dòng riêng trong dcv_progress (mã "_ai"), app tiếng Anh cũng đọc dòng này để trừ tiền.
 const AI_ROW = '_ai';
 async function aiLog(use, noCredit) {
-  const p = await prog(AI_ROW), x = { ...(p.xu || {}) };
-  if (use) x.log = [...(x.log || []), [Date.now(), use.in, use.out]].slice(-5000);
-  x.noCredit = !!noCredit; p.xu = x; await progPut(p);
+  const at = Date.now();
+  for (let i = 0; ; i++) {   // sổ chung của mọi học sinh: ghi trùng lúc thì đọc lại và ghi tiếp (H11-001)
+    const p = await prog(AI_ROW), x = { ...(p.xu || {}) };
+    if (use) x.log = [...(x.log || []), [at, use.in, use.out]].slice(-5000);
+    x.noCredit = !!noCredit; p.xu = x;
+    try { return await progPut(p); } catch (e) { if (!(e instanceof Conflict) || i >= 5) throw e; await sleep(20 + Math.random() * 80); }
+  }
 }
 const aiCost = u => u[1] * AI_PRICE.in + u[2] * AI_PRICE.out;
 // Tiền chấm AI dùng chung 2 app: số dư gốc và mức cảnh báo nhập ở app tiếng Anh (kv meta/aicredit, chỉ đọc),
@@ -503,7 +519,7 @@ async function handle(req, res) {
       if (!ttOpen(pr, game)) bad('Mức Thử thách của trò này chưa mở.', 403);
       const day = x.tlDay && x.tlDay.day === today ? x.tlDay : { day: today, n: 0 };
       if (day.n >= 30) bad('Hôm nay em đã làm 30 câu tự luận rồi. Mai làm tiếp nhé.', 429);
-      const res = await tlGrade(p, q, rub, text);
+      const res = await once(req, 'ai', () => tlGrade(p, q, rub, text));
       x.tlDay = { day: today, n: day.n + 1 }; pr.xu = x; await progPut(pr);
       return out(res);
     }
@@ -534,7 +550,7 @@ async function handle(req, res) {
     if (day.n >= 10) bad('Hôm nay em đã nhờ Cô Chấm AI 10 lần rồi. Mai cô chấm tiếp nhé.', 429);
     const tries = (x.aiTry || {})[de] || 0;
     if (tries >= 3) bad('Đề này Cô Chấm AI đã chấm 3 lần. Em thử một đề khác nhé.', 429);
-    const ai = await aiGrade(de, yc, text, game.endsWith('-tt') ? 'Thử thách' : game.endsWith('-nc') ? 'Nâng cao' : 'Cơ bản');
+    const ai = await once(req, 'ai', () => aiGrade(de, yc, text, game.endsWith('-tt') ? 'Thử thách' : game.endsWith('-nc') ? 'Nâng cao' : 'Cơ bản'));
     const prev = (x.aiBest || {})[de] || 0;
     x.aiBest = { ...(x.aiBest || {}), [de]: Math.max(prev, ai.score) };
     // chốt sao: thấp hơn giữa hình thức và nội dung; xu = phần sao vượt kỷ lục cũ của đề
@@ -662,7 +678,11 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     if (!BASE || !KEY) return res.status(503).json({ error: 'Máy chủ chưa được cài Supabase.' });
-    await handle(req, res);
+    // H11-001: lượt ghi tiến độ bị từ chối vì có lượt khác ghi chen → chạy lại cả yêu cầu trên dữ liệu mới (tối đa 5 lần)
+    for (let i = 0; ; i++) {
+      try { await handle(req, res); break; }
+      catch (e) { if (!(e instanceof Conflict)) throw e; if (i >= 4) bad('Máy chủ đang bận, em thử lại nhé.', 409); await sleep(30 + Math.random() * 120 * (i + 1)); }
+    }
   } catch (e) {
     if (e instanceof Bad) return res.status(e.status).json({ error: e.message });
     console.error(e);
