@@ -824,7 +824,7 @@ BUILD['diep-ngu']=()=>{
    Cơ bản: bước 1 chạm vào viên ngọc (từ ngữ đắt nhất), bước 2 so câu sỏi với câu ngọc rồi chọn lý do; xong câu nhận câu mẫu nhịp Tìm.
    Nâng cao: chọn viên ngọc trong ba từ đều đặt vừa chỗ trống. */
 const TL_GEN=[['Vì từ đó có hai tiếng nên câu văn dài và hay hơn.','Từ đắt không phải vì dài hơn, mà vì nó gợi ra hình ảnh, âm thanh rõ hơn.'],['Vì từ đó đứng ở đầu câu văn.','Vị trí trong câu không làm nên viên ngọc. Hãy nghĩ xem từ đó gợi ra điều gì.']];
-const tlChunks=s=>s.split('#').map(l=>l.split('/').map(c=>c.trim()).filter(Boolean).map(c=>({gem:/^\*.*\*$/.test(c),t:c.replace(/\*/g,'')})));
+const tlChunks=s=>s.split('#').map(l=>l.split('/').map(c=>c.trim()).filter(Boolean).map(c=>({gem:/^\*[^*]+\*[.,;:!?…]*$/.test(c),t:c.replace(/\*/g,'')})));
 const tlGem=s=>(s.match(/\*([^*]+)\*/)||[])[1]||'';
 const tlMark=(s,cls)=>esc(s.replace(/\s*\/\s*/g,' ').replace(/\s*#\s*/g,'\n')).replace(/\*([^*]+)\*/g,`<span class="${cls}">$1</span>`).replace(/\n/g,'<br>');
 BUILD['tho-lan']=()=>{
