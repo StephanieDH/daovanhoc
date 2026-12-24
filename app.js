@@ -175,7 +175,7 @@ function rulesHtml(cls){
   const T=[['up','+20','Nộp bài lần đầu (mỗi đề)'],['up','+15','Mỗi sao mới của bài'],['up','+45','Bài đạt đủ 3 sao'],['fl','3 sao','Đủ hình thức và Cô Chấm AI 8–10 điểm'],['fl','2 sao','Cô Chấm AI 6–7,9 điểm (hoặc thiếu 1 yêu cầu)'],['fl','1 sao','Cô Chấm AI 5–5,9 điểm']];
   const F=[['gr','+15','Chơi mỗi ngày'],['gr','+100','Chơi đều 7 ngày liền'],['gr','+50','Làm gợi ý kiếm thêm xu (3 lần/ngày)'],['gr','+50','Mở hũ xu']];
   const g=(t,L)=>`<p class="rs">${t}</p><div class="rg">${L.map(([c,n,l])=>`<div class="rr ${c}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
-  return `<div class="rules${cls?' '+cls:''}"><p class="rt">${COIN}Cách kiếm xu đổi quà</p>${g('Mỗi câu, mỗi trò',R)}${g('Phòng thi thử (viết đoạn) · sao = mức thấp hơn giữa hình thức và điểm Cô Chấm AI; mỗi đề chỉ tính phần tăng so với lần trước',T)}<div class="rmul"><p>Nhân theo mức và theo đảo (cho các số ở hai phần trên)</p><span class="isl-tag lvt">Cơ bản ×1</span><span class="isl-tag lvt">Nâng cao ×2 · sai −4</span><span class="isl-tag lvt">Thử thách ×3 · sai −6</span></div><div class="rmul">${islMulTags()}<p class="fine" style="font-weight:600">Hệ số đảo chỉ nhân xu cộng, không nhân xu bị trừ.</p></div>${g('Thưởng cố định (không nhân hệ số)',F)}<p class="rjar">🔒 <b>Hũ xu mỗi ngày:</b> ngày nào chưa viết đoạn văn thì xu kiếm được vào hũ. Viết 1 đoạn ở Phòng thi thử để mở hũ và được thêm 50 xu. Hũ hôm nay và hôm qua giữ đủ; hũ cũ hơn còn 50%; quá 7 ngày thì mất.</p><p class="rgi">🏅 Mỗi huy hiệu có thưởng xu riêng (xem trang Huy hiệu). Đủ xu thì đổi quà ngay hoặc để dành; đổi quà sẽ trừ xu.</p></div>`;
+  return `<div class="rules${cls?' '+cls:''}"><p class="rt">${COIN}Cách kiếm xu đổi quà</p>${g('Mỗi câu, mỗi trò',R)}${g('Phòng thi thử (viết đoạn) · sao = mức thấp hơn giữa hình thức và điểm Cô Chấm AI; mỗi đề chỉ tính phần tăng so với lần trước',T)}<div class="rmul"><p>Nhân theo mức và theo đảo (cho các số ở hai phần trên)</p><span class="isl-tag lvt">Cơ bản ×1</span><span class="isl-tag lvt">Nâng cao ×2 · sai −4</span><span class="isl-tag lvt">Thử thách ×3 · sai −6</span></div><div class="rmul">${islMulTags()}<p class="fine" style="font-weight:600">Hệ số đảo chỉ nhân xu cộng, không nhân xu bị trừ.</p></div>${g('Thưởng cố định (không nhân hệ số)',F)}<p class="rjar">🔒 <b>Hũ xu mỗi ngày:</b> ngày nào chưa viết đoạn văn thì xu kiếm được vào hũ. Viết 1 đoạn ở Phòng thi thử để mở hũ và được thêm 50 xu. Hũ hôm nay và hôm qua giữ đủ; hũ cũ hơn còn 50%; quá 7 ngày thì mất.</p><p class="rjar">📖 <b>Hùng biện, Gương thần, Bút đỏ, Đạo diễn:</b> chọn đúng xong, em đọc hết đoạn văn hoàn chỉnh thì mới được cộng xu.</p><p class="rgi">🏅 Mỗi huy hiệu có thưởng xu riêng (xem trang Huy hiệu). Đủ xu thì đổi quà ngay hoặc để dành; đổi quà sẽ trừ xu.</p></div>`;
 }
 function acct(){
   if(isStudent()){const L=badgeList(xu,essays);
@@ -258,7 +258,7 @@ function markRow(){const k=rowKey();if(k!=null)(G.seen=G.seen||new Set()).add(k)
 function solvedKeys(){return G?[...(G.seen||[])].filter(k=>!(G.dirty||new Set()).has(k)):[]}
 function pickK(arr,n){const p=pickNew(arr.map((r,ix)=>[r,ix]),n,x=>x[1]);G.rowKeys=p.map(x=>x[1]);return p.map(x=>x[0])}
 function next(){
-  markRow();
+  if(G.boXu)G.boXu=false;else markRow();  // bỏ qua đoạn văn, chưa nhận xu: câu này chưa tính là xong, lần sau gặp lại vẫn có xu
   if(G.onNext)G.onNext();else{G.total++;G.i++;resetQuiz()}
   render();window.scrollTo(0,0);
 }
@@ -277,7 +277,11 @@ const islMulGroups=()=>[...new Set(ISL_MUL)].sort((a,b)=>b-a).map(m=>({m,ks:ISLA
 const islMulTxt=()=>islMulGroups().map(({m,ks})=>ks.map(shortIsl).join(', ')+' '+mulTxt(m)).join(', ');
 const islMulTags=()=>islMulGroups().map(({m,ks})=>ks.map(k=>`<span class="isl-tag c${k}">${shortIsl(k)} ${mulTxt(m)}</span>`).join('')).join('');
 const gameIsl=id=>{const g=GAMES.find(x=>x.id===baseId(id));return g?g.is:0};
-function xuAdd(n,label,quiet){if(!G||isStaff())return;if(G.g)n*=lvMul(G.g);if(n>0&&G.g)n=Math.floor(n*(ISL_MUL[G.g.is]??1));  /* hệ số xu theo đảo (chỉ áp cho xu cộng) */  /* mức Nâng cao: xu thưởng và xu trừ đều gấp đôi */G.xu+=n;G.xuLines.push([label,n]);if(!quiet)toast(n,label);renderTotal()}
+function xuAdd(n,label,quiet){if(!G||isStaff())return;if(G.g)n*=lvMul(G.g);if(n>0&&G.g)n=Math.floor(n*(ISL_MUL[G.g.is]??1));  /* hệ số xu theo đảo (chỉ áp cho xu cộng) */  /* mức Nâng cao: xu thưởng và xu trừ đều gấp đôi */
+  if(n>0&&G.giu&&G.i<G.n){G.giu.push([label,n]);return}  // trò phải đọc hết đoạn văn mới được cộng: xu chờ ở đây (tro-moi.js, xuNhan)
+  G.xu+=n;G.xuLines.push([label,n]);if(!quiet)toast(n,label);renderTotal()}
+// cộng số xu đang chờ sau khi bé đọc xong đoạn văn
+function xuNhan(label){const L=(G&&G.giu)||[],n=L.reduce((a,x)=>a+x[1],0);if(!n)return;G.xu+=n;G.xuLines.push(...L);G.giu=[];toast(n,label);renderTotal()}
 function xuJudge(prev){
   if(!G||isStaff()||G.ended)return;const m=G.msg;if(!m||m===prev)return;
   // đơn vị tính xu: mỗi câu hỏi; trò nhiều bước (một câu có nhiều bước) chỉ tính xu một lần, ở bước đúng đầu tiên

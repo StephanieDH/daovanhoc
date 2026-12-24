@@ -34,3 +34,16 @@
 .t14 .goi{display:flex;flex-wrap:wrap;gap:6px}.t14 .goi span{background:var(--ic-bg);color:var(--ic);border-radius:14px;padding:5px 12px;font-weight:700;font-size:.9rem}
 .t14 .bub.nho{font-size:1rem;font-weight:600}.t14 .cua{background:var(--ok-soft);color:var(--ok);overflow-wrap:anywhere}
 .t14 .mau summary{cursor:pointer;font-weight:800;color:var(--ic);padding:8px 0}.t14 .mau .para{border:1px solid var(--line)}.t14 .mau .hay{margin:10px 0 0;font-weight:600}
+/* Đọc xong đoạn văn mới được cộng xu (mockup 32) */
+.t14 .luat{display:flex;gap:12px;align-items:flex-start;background:var(--warn-soft);border:2px solid var(--warn);border-radius:16px;padding:12px 14px}
+.t14 .luat .em{font-size:1.5rem;line-height:1.2}.t14 .luat p{margin:0 0 8px;font-weight:600;line-height:1.5}.t14 .luat b{color:var(--warn)}
+.t14 .luat button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 18px;background:var(--warn);color:var(--card);cursor:pointer;min-height:40px}
+.t14 .stp .xb{border-style:dashed}.t14 .stp .xb i{background:none}
+.t14 .cho{display:flex;gap:10px;align-items:center;background:var(--warn-soft);color:var(--warn);border:2px dashed var(--warn);border-radius:14px;padding:10px 14px;font-weight:800;line-height:1.4}
+.t14 .cho.ok{background:var(--ok-soft);color:var(--ok);border:2px solid var(--ok)}.t14 .cho .coin{width:26px;height:26px;flex:none}
+.t14 .docbar{position:sticky;bottom:0;margin:0 -4px;padding:12px 4px 10px;background:var(--card);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:9px;z-index:2}
+.t14 .docbar .meter{flex:none;width:100%;height:12px;min-height:12px}.t14 .docbar .meter>div{height:100%;transition:width .3s linear;background:var(--warn)}.t14 .docbar.ok .meter>div{background:var(--ok)}
+.t14 .docbar .lb{margin:0;font-weight:700;font-size:.95rem;text-align:center;color:var(--muted)}
+.t14 .docbar .primary{width:100%;justify-content:center}.t14 .docbar .primary.khoa{background:var(--line);color:var(--muted);box-shadow:none;cursor:not-allowed}
+.t14 .docbar .bo{background:none;border:0;font:inherit;font-size:.88rem;font-weight:600;color:var(--muted);text-decoration:underline;cursor:pointer;padding:6px;align-self:center}
+@media(prefers-reduced-motion:reduce){.t14 .docbar .meter>div{transition:none}}
